@@ -1,0 +1,399 @@
+{% extends 'base.html' %} {% block title %}Destination — SimpHook{% endblock %}
+{% block page_name %}Destinations{% endblock %} {% block extra_css %}
+<style>
+  .detail-layout {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 20px;
+  }
+  @media (max-width: 900px) {
+    .detail-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+  .detail-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 18px;
+  }
+  .detail-card h3 {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--t1);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .detail-card h3 svg {
+    width: 16px;
+    height: 16px;
+    color: var(--accent-sec);
+  }
+  .tab-row {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 22px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 4px;
+    width: fit-content;
+  }
+  .tab-btn {
+    padding: 7px 20px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    background: none;
+    color: var(--t3);
+    transition: all var(--trans-fast);
+  }
+  .tab-btn.active {
+    background: var(--bg-hover);
+    color: var(--t1);
+  }
+  .kv-table {
+    width: 100%;
+  }
+  .kv-table tr td {
+    padding: 9px 0;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .kv-table tr:last-child td {
+    border-bottom: none;
+  }
+  .kv-label {
+    color: var(--t3);
+    font-weight: 600;
+    width: 140px;
+  }
+  .kv-val {
+    color: var(--t1);
+    font-weight: 500;
+    word-break: break-all;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .pill-ok {
+    background: var(--st-ok-bg);
+    color: var(--st-ok);
+  }
+  .pill-bad {
+    background: var(--st-bad-bg);
+    color: var(--st-bad);
+  }
+  .pill-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .side-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .side-card h4 {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--t3);
+    margin-bottom: 14px;
+  }
+  .action-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .form-group {
+    margin-bottom: 18px;
+  }
+  .err-banner,
+  .ok-banner {
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 18px;
+    display: none;
+  }
+  .err-banner {
+    background: var(--st-bad-bg);
+    color: var(--st-bad);
+  }
+  .ok-banner {
+    background: var(--st-ok-bg);
+    color: var(--st-ok);
+  }
+</style>
+{% endblock %} {% block content %}
+
+<div id="errBanner" class="err-banner"></div>
+<div id="okBanner" class="ok-banner"></div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title" id="destTitle">Destination</h1>
+    <p class="page-subtitle" id="destSubtitle">
+      Overview and configuration for this target.
+    </p>
+  </div>
+  <div style="display: flex; gap: 10px">
+    <button class="btn btn-secondary" onclick="location.href = '/projects/{{project_id}}/destinations'">
+      ← Destinations
+    </button>
+    <button class="btn btn-secondary" id="toggleBtn" onclick="doToggle()">
+      …
+    </button>
+    <button class="btn btn-primary" onclick="goSettings()">Settings</button>
+  </div>
+</div>
+
+<div class="tab-row">
+  <button class="tab-btn active">Overview</button>
+  <button class="tab-btn" onclick="goSettings()">Settings</button>
+</div>
+
+<div class="detail-layout">
+  <div>
+    <div class="detail-card">
+      <h3><i data-lucide="info"></i> Destination Info</h3>
+      <table class="kv-table">
+        <tr>
+          <td class="kv-label">Target URL</td>
+          <td
+            class="kv-val"
+            id="dUrl"
+            style="font-family: var(--font-code); color: var(--accent-sec)"
+          >
+            —
+          </td>
+        </tr>
+        <tr>
+          <td class="kv-label">Destination ID</td>
+          <td class="kv-val" id="dId">—</td>
+        </tr>
+        <tr>
+          <td class="kv-label">Auth Type</td>
+          <td class="kv-val" id="dAuth">—</td>
+        </tr>
+        <tr>
+          <td class="kv-label">Status</td>
+          <td class="kv-val" id="dStatus">—</td>
+        </tr>
+        <tr>
+          <td class="kv-label">Created</td>
+          <td class="kv-val" id="dCreated">—</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="detail-card">
+      <h3><i data-lucide="pencil"></i> Edit Details</h3>
+      <div class="form-group">
+        <label class="form-label">Destination Name</label>
+        <input id="editName" class="form-input" placeholder="Name" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Target URL</label>
+        <input
+          id="editUrl"
+          type="url"
+          class="form-input"
+          placeholder="https://..."
+        />
+      </div>
+      <div class="form-group" style="margin-bottom: 0">
+        <label class="form-label">Description</label>
+        <input
+          id="editDesc"
+          class="form-input"
+          placeholder="Optional description"
+        />
+      </div>
+      <div style="margin-top: 16px; display: flex; gap: 8px">
+        <button class="btn btn-primary" onclick="saveDetails()" id="saveBtn">
+          Save Changes
+        </button>
+        <button class="btn btn-secondary" onclick="resetDetails()">
+          Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <aside>
+    <div class="side-card">
+      <h4>Quick Actions</h4>
+      <div class="action-list">
+        <button class="btn btn-primary" onclick="goSettings()">
+          <i data-lucide="shield"></i> Auth Settings
+        </button>
+        <button
+          class="btn btn-secondary"
+          id="sideToggleBtn"
+          onclick="doToggle()"
+        >
+          Pause Destination
+        </button>
+      </div>
+    </div>
+    <div class="side-card">
+      <h4>Auth Config (masked)</h4>
+      <pre
+        id="authPre"
+        style="
+          font-family: var(--font-code);
+          font-size: 11px;
+          color: var(--t3);
+          white-space: pre-wrap;
+          word-break: break-all;
+          margin: 0;
+        "
+      >
+—</pre
+      >
+    </div>
+  </aside>
+</div>
+
+<script>
+  const destId = "{{ destination_id }}";
+  const userId = localStorage.getItem("userId") || "1";
+  const projectId = "{{ project_id }}";
+  const API = `/api/projects/${projectId}/destinations/${destId}`;
+  const H = { "Content-Type": "application/json", "X-User-Id": userId };
+  let dest = null;
+
+  async function loadDestination() {
+    try {
+      const res = await fetch(API, { headers: H });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || res.status);
+      dest = data;
+      render(dest);
+    } catch (e) {
+      showBanner("err", e.message);
+    }
+  }
+
+  function render(d) {
+    document.getElementById("destTitle").textContent = d.destination_name;
+    document.getElementById("destSubtitle").textContent =
+      d.description || "Egress target overview.";
+    document.getElementById("dUrl").textContent = d.destination_url || "—";
+    document.getElementById("dId").textContent = d.id;
+    document.getElementById("dAuth").textContent = d.auth_type;
+    document.getElementById("dCreated").textContent = fmtDate(d.created_at);
+
+    document.getElementById("editName").value = d.destination_name;
+    document.getElementById("editUrl").value = d.destination_url;
+    document.getElementById("editDesc").value = d.description || "";
+
+    const active = d.is_active;
+    document.getElementById("dStatus").innerHTML =
+      `<span class="pill ${active ? "pill-ok" : "pill-bad"}"><span class="pill-dot"></span>${active ? "Active" : "Paused"}</span>`;
+    const lbl = active ? "Pause Destination" : "Resume Destination";
+    document.getElementById("toggleBtn").textContent = lbl;
+    document.getElementById("sideToggleBtn").textContent = lbl;
+    document.getElementById("authPre").textContent = d.auth_config
+      ? JSON.stringify(d.auth_config, null, 2)
+      : "No auth config.";
+  }
+
+  async function doToggle() {
+    try {
+      const res = await fetch(`${API}/toggle`, { method: "POST", headers: H });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail);
+      if (dest) {
+        dest.is_active = data.is_active;
+        render(dest);
+      }
+    } catch (e) {
+      showBanner("err", e.message);
+    }
+  }
+
+  function resetDetails() {
+    if (dest) {
+      document.getElementById("editName").value = dest.destination_name;
+      document.getElementById("editUrl").value = dest.destination_url;
+      document.getElementById("editDesc").value = dest.description || "";
+    }
+  }
+
+  async function saveDetails() {
+    const btn = document.getElementById("saveBtn");
+    btn.disabled = true;
+    btn.textContent = "Saving…";
+    try {
+      const res = await fetch(API, {
+        method: "PATCH",
+        headers: H,
+        body: JSON.stringify({
+          destination_name: document.getElementById("editName").value.trim(),
+          destination_url: document.getElementById("editUrl").value.trim(),
+          description: document.getElementById("editDesc").value.trim() || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail);
+      dest = data;
+      render(dest);
+      showBanner("ok", "Destination updated successfully.");
+    } catch (e) {
+      showBanner("err", e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Save Changes";
+    }
+  }
+
+  function goSettings() {
+    window.location = `/projects/${projectId}/destinations/${destId}/settings`;
+  }
+  function showBanner(type, msg) {
+    const el = document.getElementById(
+      type === "ok" ? "okBanner" : "errBanner",
+    );
+    el.textContent = msg;
+    el.style.display = "block";
+    setTimeout(() => (el.style.display = "none"), 4000);
+  }
+  function fmtDate(iso) {
+    try {
+      return new Date(iso).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+    } catch {
+      return iso;
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    loadDestination();
+    if (window.lucide) lucide.createIcons();
+  });
+</script>
+{% endblock %}

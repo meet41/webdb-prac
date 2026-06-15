@@ -1,0 +1,1066 @@
+{% extends 'base.html' %} {% block title %}Sources — SimpHook{% endblock %} {%
+block page_name %}Sources{% endblock %} {% block nav_sources %}active{% endblock
+%} {% block extra_css %}
+<style>
+  .sh-table-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    /* CHANGED: Must be visible so the connection popover isn't cut off */
+    overflow: visible;
+  }
+  .sh-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .sh-table thead th {
+    padding: 12px 18px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--t3);
+    border-bottom: 1px solid var(--border-soft);
+    text-align: left;
+  }
+  .sh-table tbody tr {
+    border-bottom: 1px solid var(--border-soft);
+    transition: background var(--trans-fast);
+    cursor: pointer;
+    position: relative; /* For popover positioning */
+  }
+  .sh-table tbody tr:last-child {
+    border-bottom: none;
+  }
+  .sh-table tbody tr:hover {
+    background: var(--bg-hover);
+  }
+  .sh-table td {
+    padding: 14px 18px;
+    font-size: 13px;
+    color: var(--t2);
+    vertical-align: middle;
+  }
+  .sh-name {
+    font-weight: 700;
+    color: var(--t1);
+    font-size: 14px;
+  }
+  .sh-token {
+    font-family: var(--font-code);
+    font-size: 11px;
+    color: var(--t3);
+    background: var(--bg-hover);
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .sh-auth-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent-main);
+    background: var(--accent-subtle);
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-family: var(--font-code);
+  }
+
+  /* --- NEW: METRICS & POPOVER STYLES --- */
+  .metric-link {
+    font-family: var(--font-code);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--t1);
+    transition: color 0.2s;
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 6px;
+    text-decoration: none;
+  }
+  .metric-link:hover {
+    color: var(--accent-main);
+    background: var(--accent-subtle);
+  }
+
+  .conn-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border-hard);
+    color: var(--t1);
+    border-radius: 6px;
+    padding: 2px 10px;
+    font-family: var(--font-code);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--bg-card);
+  }
+  .conn-badge:hover {
+    background: var(--bg-hover);
+    border-color: var(--accent-main);
+    color: var(--accent-main);
+  }
+
+  .conn-popover {
+    display: none;
+    position: absolute;
+    top: 44px;
+    left: 0; /* Align with the cell */
+    z-index: 100;
+    width: 280px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    box-shadow: var(--shadow-card);
+    padding: 10px;
+    cursor: default;
+  }
+  .conn-popover.active {
+    display: block;
+  }
+  .popover-search {
+    width: 100%;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    padding: 8px 10px 8px 32px;
+    color: var(--t1);
+    font-size: 12px;
+    margin-bottom: 10px;
+    outline: none;
+    transition: border 0.2s;
+  }
+  .popover-search:focus {
+    border-color: var(--accent-main);
+  }
+  .pop-search-wrapper {
+    position: relative;
+  }
+  .pop-search-wrapper svg {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    width: 14px;
+    height: 14px;
+    color: var(--t3);
+  }
+  .popover-item {
+    padding: 10px;
+    font-size: 12px;
+    color: var(--t2);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: background 0.2s;
+    cursor: pointer;
+  }
+  .popover-item:hover {
+    background: var(--bg-hover);
+    color: var(--t1);
+  }
+  .popover-item i {
+    width: 14px;
+    height: 14px;
+    color: var(--t3);
+  }
+  .popover-footer {
+    border-top: 1px solid var(--border-soft);
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+  .btn-new-conn {
+    width: 100%;
+    text-align: center;
+    font-size: 12px;
+    padding: 8px;
+    border-radius: 8px;
+    color: var(--t1);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-new-conn:hover {
+    background: var(--bg-hover);
+    color: var(--accent-main);
+  }
+
+  /* --- ORIGINAL STYLES --- */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .pill-ok {
+    background: var(--st-ok-bg);
+    color: var(--st-ok);
+  }
+  .pill-bad {
+    background: var(--st-bad-bg);
+    color: var(--st-bad);
+  }
+  .pill-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .row-actions {
+    display: flex;
+    gap: 6px;
+    opacity: 0;
+    transition: opacity var(--trans-fast);
+  }
+  .sh-table tbody tr:hover .row-actions {
+    opacity: 1;
+  }
+  .act-btn {
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 7px;
+    border: 1px solid var(--border-hard);
+    background: var(--bg-card);
+    color: var(--t2);
+    cursor: pointer;
+    transition: all var(--trans-fast);
+  }
+  .act-btn:hover {
+    background: var(--bg-hover);
+    color: var(--t1);
+  }
+  .act-btn.danger {
+    color: var(--st-bad);
+  }
+  .act-btn.danger:hover {
+    background: var(--st-bad-bg);
+    border-color: var(--st-bad);
+  }
+  .filter-bar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .filter-select {
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    color: var(--t1);
+    border-radius: 9px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-family: var(--font-ui);
+    cursor: pointer;
+  }
+  .count-badge {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--t3);
+    margin-left: auto;
+  }
+  .pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    border-top: 1px solid var(--border-soft);
+  }
+  .page-info {
+    font-size: 12px;
+    color: var(--t3);
+    font-weight: 600;
+  }
+  .empty-state {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--t3);
+  }
+  .empty-state i {
+    display: block;
+    margin: 0 auto 16px;
+    width: 40px;
+    height: 40px;
+  }
+  .empty-icon {
+    font-size: 40px;
+    margin-bottom: 16px;
+    opacity: 0.3;
+  }
+  /* Modal */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(4px);
+    z-index: 900;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+  .modal {
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 18px;
+    padding: 28px;
+    width: 500px;
+    max-width: 95vw;
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+  }
+  .modal-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--t1);
+  }
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--t3);
+    cursor: pointer;
+    font-size: 22px;
+    line-height: 1;
+    padding: 2px 6px;
+    border-radius: 6px;
+    transition: all var(--trans-fast);
+  }
+  .modal-close:hover {
+    color: var(--t1);
+    background: var(--bg-hover);
+  }
+  .modal-footer {
+    display: flex;
+    gap: 8px;
+    margin-top: 22px;
+  }
+  .err-msg {
+    color: var(--st-bad);
+    font-size: 13px;
+    margin-top: 8px;
+    display: none;
+  }
+  .ok-msg {
+    color: var(--st-ok);
+    font-size: 13px;
+    margin-top: 8px;
+    display: none;
+  }
+  .provider-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .provider-card {
+    border: 1px solid var(--border-hard);
+    border-radius: 10px;
+    padding: 12px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all var(--trans-fast);
+  }
+  .provider-card:hover {
+    border-color: var(--t3);
+    background: var(--bg-hover);
+  }
+  .provider-card.selected {
+    border-color: var(--accent-main);
+    background: var(--accent-subtle);
+  }
+  .provider-card svg {
+    width: 20px;
+    height: 20px;
+    margin: 0 auto 6px;
+    display: block;
+  }
+  .provider-card span {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--t2);
+    display: block;
+  }
+  .provider-card.selected span {
+    color: var(--accent-main);
+  }
+</style>
+{% endblock %} {% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Sources</h1>
+    <p class="page-subtitle">
+      Ingress endpoints that receive webhook events from external services.
+    </p>
+  </div>
+  <button class="btn btn-primary" onclick="openCreateModal()">
+    <i data-lucide="plus"></i> New Source
+  </button>
+</div>
+
+<div class="filter-bar">
+  <select
+    class="filter-select"
+    id="filterActive"
+    onchange="
+      currentPage = 1;
+      loadSources();
+    "
+  >
+    <option value="">All Sources</option>
+    <option value="true">Active only</option>
+    <option value="false">Paused only</option>
+  </select>
+  <span class="count-badge" id="countBadge"></span>
+</div>
+
+<div class="sh-table-card">
+  <table class="sh-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Auth Type</th>
+        <th>Token</th>
+        <th>Requests (24h)</th>
+        <th>Connections</th>
+        <th>Status</th>
+        <th>Created</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="sourcesBody">
+      <tr>
+        <td colspan="8" class="empty-state">Loading…</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="pagination">
+    <button
+      class="btn btn-secondary"
+      id="prevBtn"
+      onclick="changePage(-1)"
+      disabled
+    >
+      ← Prev
+    </button>
+    <span class="page-info" id="pageInfo"></span>
+    <button
+      class="btn btn-secondary"
+      id="nextBtn"
+      onclick="changePage(1)"
+      disabled
+    >
+      Next →
+    </button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="createModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">New Source</span>
+      <button class="modal-close" onclick="closeCreateModal()">✕</button>
+    </div>
+
+    <!-- Provider dropdown -->
+    <div class="form-group">
+      <label class="form-label"
+        >Source Type <span style="color: var(--st-bad)">*</span></label
+      >
+      <div style="position: relative">
+        <select
+          id="c_provider"
+          class="form-input"
+          onchange="onProviderChange()"
+          style="appearance: none; padding-right: 32px; cursor: pointer"
+        >
+          <option value="custom" data-auth="none" data-evtpath="">
+            Custom / Generic
+          </option>
+          <option value="stripe" data-auth="secret_key" data-evtpath="body.id">
+            Stripe
+          </option>
+          <option
+            value="shopify"
+            data-auth="hmac"
+            data-evtpath="headers.x-shopify-webhook-id"
+          >
+            Shopify
+          </option>
+          <option
+            value="github"
+            data-auth="hmac"
+            data-evtpath="headers.x-github-delivery"
+          >
+            GitHub
+          </option>
+          <option
+            value="woocommerce"
+            data-auth="hmac"
+            data-evtpath="headers.x-wc-webhook-id"
+          >
+            WooCommerce
+          </option>
+          <option value="slack" data-auth="none" data-evtpath="body.event_id">
+            Slack
+          </option>
+          <option
+            value="razorpay"
+            data-auth="hmac"
+            data-evtpath="body.payload.payment.entity.id"
+          >
+            Razorpay
+          </option>
+          <option value="wix" data-auth="none" data-evtpath="body.id">
+            Wix
+          </option>
+          <option value="hubspot" data-auth="none" data-evtpath="body.eventId">
+            HubSpot
+          </option>
+          <option
+            value="postmark"
+            data-auth="none"
+            data-evtpath="headers.x-postmark-message-id"
+          >
+            Postmark
+          </option>
+          <option
+            value="svix"
+            data-auth="none"
+            data-evtpath="headers.x-svix-id"
+          >
+            Svix
+          </option>
+        </select>
+        <i
+          data-lucide="chevron-down"
+          style="
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 14px;
+            height: 14px;
+            color: var(--t3);
+            pointer-events: none;
+          "
+        ></i>
+      </div>
+      <div id="c_provider_hint" class="hint" style="margin-top: 6px"></div>
+    </div>
+
+    <!-- Source name -->
+    <div class="form-group">
+      <label class="form-label"
+        >Source Name <span style="color: var(--st-bad)">*</span></label
+      >
+      <input
+        id="c_name"
+        class="form-input"
+        placeholder="e.g. Shopify Production"
+      />
+    </div>
+
+    <!-- Description -->
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <input
+        id="c_desc"
+        class="form-input"
+        placeholder="Optional description"
+      />
+    </div>
+
+    <!-- Auth toggle — like Hookdeck -->
+    <div
+      style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px"
+    >
+      <label style="font-size: 13px; font-weight: 600; color: var(--t2)"
+        >Authenticate</label
+      >
+      <input
+        type="checkbox"
+        id="c_auth_toggle"
+        onchange="onAuthToggle()"
+        style="width: 16px; height: 16px; cursor: pointer"
+      />
+      <span style="font-size: 12px; color: var(--t3)" id="c_auth_toggle_hint"
+        >Enable to verify incoming webhook signatures</span
+      >
+    </div>
+
+    <!-- Auth fields — shown when authenticate is checked -->
+    <div id="c_auth_fields"></div>
+
+    <input type="hidden" id="c_auth_type" value="none" />
+    <input type="hidden" id="c_event_id_path" value="" />
+
+    <div class="err-msg" id="createErr"></div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="submitCreate()" id="createBtn">
+        Create Source
+      </button>
+      <button class="btn btn-secondary" onclick="closeCreateModal()">
+        Cancel
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="deleteModal">
+  <div class="modal" style="width: 380px">
+    <div class="modal-header">
+      <span class="modal-title">Delete Source?</span>
+      <button class="modal-close" onclick="closeDeleteModal()">✕</button>
+    </div>
+    <p style="color: var(--t2); font-size: 14px; line-height: 1.6">
+      This will permanently remove the source and all associated configurations.
+      Active connections using this source will stop working.
+    </p>
+    <div class="modal-footer">
+      <button
+        class="btn btn-primary"
+        style="background: var(--st-bad)"
+        onclick="confirmDelete()"
+        id="delConfirmBtn"
+      >
+        Delete
+      </button>
+      <button class="btn btn-secondary" onclick="closeDeleteModal()">
+        Cancel
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const userId = localStorage.getItem("userId") || "1";
+  const projectId = "{{ project_id }}";
+  const API = `/api/projects/${projectId}/sources`;
+  const H = { "Content-Type": "application/json" };
+
+  let currentPage = 1,
+    perPage = 10,
+    totalItems = 0,
+    deleteId = null;
+
+  let activePopover = null; // NEW: tracks open popover
+
+  // ── Load & Render ─────────────────────────────────────────────────────────
+  async function loadSources() {
+    const filter = document.getElementById("filterActive").value;
+    let url = `${API}?page=${currentPage}&per_page=${perPage}`;
+    if (filter) url += `&is_active=${filter}`;
+
+    const tbody = document.getElementById("sourcesBody");
+    tbody.innerHTML =
+      '<tr><td colspan="8" style="padding:30px;text-align:center;color:var(--t3)">Loading…</td></tr>';
+
+    try {
+      const res = await fetch(url, { headers: H });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || res.status);
+
+      totalItems = data.total;
+      document.getElementById("countBadge").textContent =
+        `${totalItems} source${totalItems !== 1 ? "s" : ""}`;
+
+      if (!data.items.length) {
+        tbody.innerHTML =
+          '<tr><td colspan="8" style="padding:60px;text-align:center;color:var(--t3);font-weight:600">No sources found. Create your first source to start receiving webhooks.</td></tr>';
+      } else {
+        tbody.innerHTML = data.items
+          .map((s) => {
+            // Check for values sent by backend, fallback to NO DATA and 0
+            const reqCount =
+              s.request_count !== undefined && s.request_count !== null
+                ? s.request_count
+                : "NO DATA";
+            const connCount = s.connection_count || 0;
+
+            return `
+            <tr onclick="goSource(${s.id},'${esc(s.source_name)}','${s.source_token}','${s.auth_type}')">
+              <td><div class="sh-name">${escHtml(s.source_name)}</div>${s.description ? `<div style="font-size:12px;color:var(--t3);margin-top:3px">${escHtml(s.description)}</div>` : ""}</td>
+              <td><span class="sh-auth-badge">${s.auth_type}</span></td>
+              <td><span class="sh-token">${s.source_token.slice(0, 22)}…</span></td>
+              
+              <td onclick="event.stopPropagation()">
+                <a href="/projects/${projectId}/sources/${s.id}/requests" class="metric-link">
+                  ${reqCount}
+                </a>
+              </td>
+              
+              <td style="position:relative;" onclick="event.stopPropagation()">
+                <button class="conn-badge" onclick="togglePopover(${s.id}, event)">
+                  ${connCount}
+                </button>
+                
+                <div class="conn-popover" id="popover-${s.id}">
+                  <div class="pop-search-wrapper">
+                    <i data-lucide="search"></i>
+                    <input type="text" class="popover-search" placeholder="Search connections..." oninput="filterPop(event, ${s.id})" />
+                  </div>
+                  <div id="pop-list-${s.id}">
+                    <div style="padding:10px; font-size:11px; color:var(--t3); text-align:center;">Loading...</div>
+                  </div>
+                  <div class="popover-footer">
+                    <div class="btn-new-conn" onclick="window.location='/projects/${projectId}/connections?new_for=${s.id}'"><i data-lucide="plus" style="width:12px;height:12px;margin-right:4px;"></i>New connection</div>
+                  </div>
+                </div>
+              </td>
+
+              <td><span class="pill ${s.is_active ? "pill-ok" : "pill-bad"}"><span class="pill-dot"></span>${s.is_active ? "Active" : "Paused"}</span></td>
+              <td style="color:var(--t3);font-size:12px">${fmtDate(s.created_at)}</td>
+              <td onclick="event.stopPropagation()">
+                <div class="row-actions">
+                  <button class="act-btn" onclick="toggleSrc(event,${s.id})" id="tgl-${s.id}">${s.is_active ? "Pause" : "Resume"}</button>
+                  <button class="act-btn danger" onclick="openDeleteModal(event,${s.id})">Delete</button>
+                </div>
+              </td>
+            </tr>`;
+          })
+          .join("");
+      }
+      renderPagination();
+      if (window.lucide) lucide.createIcons();
+    } catch (e) {
+      tbody.innerHTML = `<tr><td colspan="8" style="padding:30px;text-align:center;color:var(--st-bad)">${e.message}</td></tr>`;
+    }
+  }
+
+  // ── Popover Logic ──────────────────────────────────────────────────────────
+  async function togglePopover(sourceId, event) {
+    event.stopPropagation();
+    if (activePopover && activePopover !== sourceId) {
+      document
+        .getElementById(`popover-${activePopover}`)
+        .classList.remove("active");
+    }
+
+    const pop = document.getElementById(`popover-${sourceId}`);
+    const isOpening = !pop.classList.contains("active");
+    pop.classList.toggle("active");
+    activePopover = isOpening ? sourceId : null;
+
+    if (isOpening) {
+      const listEl = document.getElementById(`pop-list-${sourceId}`);
+      try {
+        const res = await fetch(
+          `/api/projects/${projectId}/connections?per_page=50`,
+          { headers: H },
+        );
+        const data = await res.json();
+        const mine = (data.items || []).filter((c) => c.source_id === sourceId);
+
+        if (!mine.length) {
+          listEl.innerHTML = `<div style="padding:16px; font-size:12px; color:var(--t3); text-align:center;">No connections configured.</div>`;
+        } else {
+          listEl.innerHTML = mine
+            .map(
+              (c) => `
+            <div class="popover-item" onclick="window.location='/projects/${projectId}/connections/${c.id}'">
+              <i data-lucide="arrow-right-circle"></i> 
+              <span class="pop-conn-name">${escHtml(c.connection_name)}</span>
+            </div>
+          `,
+            )
+            .join("");
+          if (window.lucide) lucide.createIcons();
+        }
+      } catch (e) {
+        listEl.innerHTML = `<div style="color:var(--st-bad); font-size:11px; padding:10px;">Failed to load.</div>`;
+      }
+    }
+  }
+
+  // Close popover when clicking anywhere else on the document
+  document.addEventListener("click", () => {
+    if (activePopover) {
+      document
+        .getElementById(`popover-${activePopover}`)
+        .classList.remove("active");
+      activePopover = null;
+    }
+  });
+
+  // Client-side search within the popover
+  function filterPop(e, sourceId) {
+    const term = e.target.value.toLowerCase();
+    document
+      .querySelectorAll(`#pop-list-${sourceId} .popover-item`)
+      .forEach((el) => {
+        const name = el
+          .querySelector(".pop-conn-name")
+          .textContent.toLowerCase();
+        el.style.display = name.includes(term) ? "flex" : "none";
+      });
+  }
+
+  // ── Existing Logic Below ───────────────────────────────────────────────────
+  function renderPagination() {
+    const total = Math.ceil(totalItems / perPage) || 1;
+    document.getElementById("pageInfo").textContent =
+      `Page ${currentPage} of ${total}`;
+    document.getElementById("prevBtn").disabled = currentPage <= 1;
+    document.getElementById("nextBtn").disabled = currentPage >= total;
+  }
+
+  function changePage(d) {
+    currentPage += d;
+    loadSources();
+  }
+
+  function goSource(id, name, token, auth) {
+    const p = new URLSearchParams({ project_id: projectId, name, token, auth });
+    window.location = `/projects/${projectId}/sources/${id}`;
+  }
+
+  async function toggleSrc(e, id) {
+    e.stopPropagation();
+    const btn = document.getElementById(`tgl-${id}`);
+    btn.disabled = true;
+    try {
+      const res = await fetch(`${API}/${id}/toggle`, {
+        method: "POST",
+        headers: H,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail);
+      loadSources();
+    } catch (err) {
+      alert(err.message);
+      btn.disabled = false;
+    }
+  }
+
+  function openDeleteModal(e, id) {
+    e.stopPropagation();
+    deleteId = id;
+    document.getElementById("deleteModal").classList.add("open");
+  }
+  function closeDeleteModal() {
+    document.getElementById("deleteModal").classList.remove("open");
+    deleteId = null;
+  }
+  async function confirmDelete() {
+    const btn = document.getElementById("delConfirmBtn");
+    btn.disabled = true;
+    btn.textContent = "Deleting…";
+    try {
+      const res = await fetch(`${API}/${deleteId}`, {
+        method: "DELETE",
+        headers: H,
+      });
+      if (!res.ok) throw new Error((await res.json()).detail);
+      closeDeleteModal();
+      loadSources();
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Delete";
+    }
+  }
+
+  function openCreateModal() {
+    document.getElementById("createModal").classList.add("open");
+    document.getElementById("c_name").value = "";
+    document.getElementById("c_desc").value = "";
+    document.getElementById("createErr").style.display = "none";
+    document.getElementById("c_provider").value = "custom";
+    document.getElementById("c_auth_type").value = "none";
+    document.getElementById("c_event_id_path").value = "";
+    document.getElementById("c_auth_fields").innerHTML = "";
+    document.getElementById("c_auth_toggle").checked = false;
+    onProviderChange();
+    if (window.lucide) lucide.createIcons();
+  }
+  const PROVIDER_HINTS = {
+    custom: "Generic webhook source. No provider-specific configuration.",
+    stripe: "Stripe sends a signed secret in the Stripe-Signature header.",
+    shopify:
+      "Shopify signs payloads with HMAC-SHA256. Enter your webhook secret from Shopify admin.",
+    github:
+      "GitHub signs payloads with HMAC-SHA256. Enter your webhook secret from GitHub settings.",
+    woocommerce:
+      "WooCommerce signs payloads with HMAC-SHA256. Enter the secret from WooCommerce > Settings > Advanced > Webhooks.",
+    slack:
+      "Slack sends a signing secret. Use HMAC verification or accept without auth for internal apps.",
+    razorpay: "Razorpay sends a webhook secret. Use HMAC-SHA256 to verify.",
+    wix: "Wix does not sign webhooks by default. No auth needed unless configured.",
+    hubspot: "HubSpot sends a client secret for verification.",
+    postmark: "Postmark does not sign webhooks. No auth needed.",
+    svix: "Svix sends a webhook-id and signature header.",
+  };
+
+  function onProviderChange() {
+    const sel = document.getElementById("c_provider");
+    const opt = sel.options[sel.selectedIndex];
+    const auth = opt.dataset.auth;
+    const evtpath = opt.dataset.evtpath;
+    const provider = sel.value;
+
+    document.getElementById("c_auth_type").value = auth;
+    document.getElementById("c_event_id_path").value = evtpath;
+    document.getElementById("c_provider_hint").textContent =
+      PROVIDER_HINTS[provider] || "";
+
+    // auto-check authenticate toggle if provider has a known auth
+    const toggle = document.getElementById("c_auth_toggle");
+    toggle.checked = auth !== "none";
+    onAuthToggle();
+  }
+
+  function onAuthToggle() {
+    const checked = document.getElementById("c_auth_toggle").checked;
+    const auth = document.getElementById("c_auth_type").value;
+    if (checked && auth !== "none") {
+      renderAuthFields("c_", auth, null);
+    } else {
+      document.getElementById("c_auth_fields").innerHTML = "";
+    }
+  }
+  function closeCreateModal() {
+    document.getElementById("createModal").classList.remove("open");
+  }
+
+  function renderAuthFields(pfx, auth, cfg) {
+    const c = cfg || {};
+    const container = document.getElementById(`${pfx}auth_fields`);
+    if (!container) return;
+    const f = (label, id, type = "text", ph = "", val = "") =>
+      `<div class="form-group"><label class="form-label">${label}</label><input id="${pfx}${id}" class="form-input" type="${type}" placeholder="${ph}" value="${escAttr(val)}"></div>`;
+    let html = "";
+    if (auth === "secret_key")
+      html = f("Secret Key *", "secret", "text", "sk_live_…", c.secret || "");
+    else if (auth === "hmac")
+      html =
+        f("Secret *", "secret", "text", "", c.secret || "") +
+        `<div class="form-group"><label class="form-label">Algorithm</label><select id="${pfx}algo" class="form-input"><option value="sha256" ${(c.algorithm || "sha256") === "sha256" ? "selected" : ""}>sha256</option><option value="sha1" ${c.algorithm === "sha1" ? "selected" : ""}>sha1</option></select></div>` +
+        f("Header", "header", "text", "X-Signature", c.header || "");
+    else if (auth === "basic_auth")
+      html =
+        f("Username *", "user", "text", "", c.username || "") +
+        f("Password *", "pass", "password", "", c.password || "");
+    else if (auth === "bearer_token")
+      html = f("Token *", "token", "text", "", c.token || "");
+    else if (auth === "api_key")
+      html =
+        f("API Key Value *", "value", "text", "", c.value || "") +
+        f("Header Name", "header", "text", "X-Api-Key", c.header || "");
+    container.innerHTML = html;
+  }
+
+  function buildAuthConfig(pfx, auth) {
+    const g = (id) => {
+      const el = document.getElementById(`${pfx}${id}`);
+      return el ? el.value.trim() : "";
+    };
+    if (auth === "none") return null;
+    if (auth === "secret_key") return { secret: g("secret") };
+    if (auth === "hmac")
+      return {
+        secret: g("secret"),
+        algorithm: g("algo") || "sha256",
+        header: g("header") || "X-Signature",
+      };
+    if (auth === "basic_auth")
+      return { username: g("user"), password: g("pass") };
+    if (auth === "bearer_token") return { token: g("token") };
+    if (auth === "api_key")
+      return { value: g("value"), header: g("header") || "X-Api-Key" };
+    return null;
+  }
+
+  async function submitCreate() {
+    const errEl = document.getElementById("createErr");
+    errEl.style.display = "none";
+    const name = document.getElementById("c_name").value.trim();
+    const auth = document.getElementById("c_auth_type").value;
+    if (!name) {
+      showErr(errEl, "Source name is required.");
+      return;
+    }
+    const btn = document.getElementById("createBtn");
+    btn.disabled = true;
+    btn.textContent = "Creating…";
+    try {
+      const res = await fetch(API, {
+        method: "POST",
+        headers: H,
+        body: JSON.stringify({
+          source_name: name,
+          description: document.getElementById("c_desc").value.trim() || null,
+          auth_type: document.getElementById("c_auth_toggle").checked
+            ? auth
+            : "none",
+          auth_config: document.getElementById("c_auth_toggle").checked
+            ? buildAuthConfig("c_", auth)
+            : null,
+          event_id_path:
+            document.getElementById("c_event_id_path").value || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showErr(errEl, data.detail || res.status);
+        return;
+      }
+      closeCreateModal();
+      currentPage = 1;
+      loadSources();
+    } catch (e) {
+      showErr(errEl, e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Create Source";
+    }
+  }
+
+  // ── Utilities ──────────────────────────────────────────────────────────────
+  function showErr(el, msg) {
+    el.textContent = msg;
+    el.style.display = "block";
+  }
+  function esc(s) {
+    return encodeURIComponent(s);
+  }
+  function escHtml(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+  function escAttr(s) {
+    return String(s || "").replace(/"/g, "&quot;");
+  }
+  function fmtDate(iso) {
+    if (!iso) return "—";
+    try {
+      return new Date(iso).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+    } catch {
+      return iso;
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    loadSources();
+    if (window.lucide) lucide.createIcons();
+  });
+</script>
+{% endblock %}

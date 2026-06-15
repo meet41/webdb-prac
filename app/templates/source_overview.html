@@ -1,0 +1,616 @@
+{% extends 'base.html' %} {% block title %}Source — SimpHook{% endblock %} {%
+block page_name %}Sources{% endblock %} {% block extra_css %}
+<style>
+  .detail-layout {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 20px;
+  }
+  @media (max-width: 900px) {
+    .detail-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+  .detail-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 18px;
+  }
+  .detail-card h3 {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--t1);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .detail-card h3 svg {
+    width: 16px;
+    height: 16px;
+    color: var(--accent-main);
+  }
+  .tab-row {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 22px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 4px;
+    width: fit-content;
+  }
+  .tab-btn {
+    padding: 7px 20px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    background: none;
+    color: var(--t3);
+    transition: all var(--trans-fast);
+  }
+  .tab-btn.active {
+    background: var(--bg-hover);
+    color: var(--t1);
+  }
+  .kv-table {
+    width: 100%;
+  }
+  .kv-table tr td {
+    padding: 9px 0;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .kv-table tr:last-child td {
+    border-bottom: none;
+  }
+  .kv-label {
+    color: var(--t3);
+    font-weight: 600;
+    width: 140px;
+  }
+  .kv-val {
+    color: var(--t1);
+    font-weight: 500;
+  }
+  .endpoint-box {
+    font-family: var(--font-code);
+    font-size: 13px;
+    color: var(--accent-main);
+    background: var(--accent-subtle);
+    border: 1px solid var(--border-glow);
+    border-radius: 10px;
+    padding: 14px 16px;
+    word-break: break-all;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .copy-btn {
+    background: none;
+    border: 1px solid var(--border-glow);
+    color: var(--accent-main);
+    border-radius: 7px;
+    padding: 5px 10px;
+    cursor: pointer;
+    font-size: 12px;
+    white-space: nowrap;
+    transition: all var(--trans-fast);
+  }
+  .copy-btn:hover {
+    background: var(--accent-subtle);
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .pill-ok {
+    background: var(--st-ok-bg);
+    color: var(--st-ok);
+  }
+  .pill-bad {
+    background: var(--st-bad-bg);
+    color: var(--st-bad);
+  }
+  .pill-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .action-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .side-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .side-card h4 {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--t3);
+    margin-bottom: 14px;
+  }
+  .conn-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-soft);
+    font-size: 13px;
+  }
+  .conn-row:last-child {
+    border-bottom: none;
+  }
+  .err-banner {
+    background: var(--st-bad-bg);
+    color: var(--st-bad);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 18px;
+    display: none;
+  }
+  .ok-banner {
+    background: var(--st-ok-bg);
+    color: var(--st-ok);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 18px;
+    display: none;
+  }
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(4px);
+    z-index: 900;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+  .modal {
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 18px;
+    padding: 28px;
+    width: 420px;
+    max-width: 95vw;
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  .modal-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--t1);
+  }
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--t3);
+    cursor: pointer;
+    font-size: 20px;
+  }
+  .form-group {
+    margin-bottom: 18px;
+  }
+</style>
+{% endblock %} {% block content %}
+<div id="errBanner" class="err-banner"></div>
+<div id="okBanner" class="ok-banner"></div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title" id="srcTitle">Source</h1>
+    <p class="page-subtitle" id="srcSubtitle">
+      Overview and configuration for this ingress source.
+    </p>
+  </div>
+  <div style="display: flex; gap: 10px">
+    <button class="btn btn-secondary" onclick="location.href = '/projects/{{project_id}}/sources'">
+      ← Sources
+    </button>
+    <button class="btn btn-secondary" id="toggleBtn" onclick="doToggle()">
+      …
+    </button>
+    <button class="btn btn-primary" onclick="goSettings()">Settings</button>
+  </div>
+</div>
+
+<div class="tab-row">
+  <button class="tab-btn active">Overview</button>
+  <button class="tab-btn" onclick="goSettings()">Settings</button>
+</div>
+
+<div class="detail-layout">
+  <div>
+    <!-- Endpoint -->
+    <div class="detail-card">
+      <h3><i data-lucide="globe"></i> Live Endpoint</h3>
+      <div class="endpoint-box">
+        <span id="endpointUrl">—</span>
+        <button class="copy-btn" onclick="copyEndpoint()">
+          <i
+            data-lucide="copy"
+            style="width: 13px; height: 13px; display: inline"
+          ></i>
+          Copy
+        </button>
+      </div>
+      <p style="margin-top: 10px; font-size: 12px; color: var(--t3)">
+        Send webhook events to this URL. The source token authenticates the
+        ingress.
+      </p>
+    </div>
+
+    <!-- Details -->
+    <div class="detail-card">
+      <h3><i data-lucide="info"></i> Source Details</h3>
+      <table class="kv-table">
+        <tr>
+          <td class="kv-label">Source ID</td>
+          <td class="kv-val" id="dId">—</td>
+        </tr>
+        <tr>
+          <td class="kv-label">Auth Type</td>
+          <td class="kv-val" id="dAuth">—</td>
+        </tr>
+        <tr>
+          <td class="kv-label">Status</td>
+          <td class="kv-val" id="dStatus">—</td>
+        </tr>
+        <tr>
+          <td class="kv-label">Created</td>
+          <td class="kv-val" id="dCreated">—</td>
+        </tr>
+        <tr>
+          <td class="kv-label">Description</td>
+          <td class="kv-val" id="dDesc" style="color: var(--t2)">—</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- Edit Details -->
+    <div class="detail-card">
+      <h3><i data-lucide="pencil"></i> Edit Details</h3>
+      <div class="form-group">
+        <label class="form-label">Source Name</label>
+        <input id="editName" class="form-input" placeholder="Source name" />
+      </div>
+      <div class="form-group" style="margin-bottom: 0">
+        <label class="form-label">Description</label>
+        <input
+          id="editDesc"
+          class="form-input"
+          placeholder="Optional description"
+        />
+      </div>
+      <div style="margin-top: 16px; display: flex; gap: 8px">
+        <button class="btn btn-primary" onclick="saveDetails()" id="saveBtn">
+          Save Changes
+        </button>
+        <button class="btn btn-secondary" onclick="resetDetails()">
+          Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <aside>
+    <div class="side-card">
+      <h4>Quick Actions</h4>
+      <div class="action-list">
+        <button class="btn btn-primary" onclick="goSettings()">
+          <i data-lucide="shield"></i> Auth Settings
+        </button>
+        <button class="btn btn-secondary" onclick="copyEndpoint()">
+          <i data-lucide="copy"></i> Copy Endpoint
+        </button>
+        <button
+          class="btn btn-secondary"
+          id="sideToggleBtn"
+          onclick="doToggle()"
+        >
+          Pause Source
+        </button>
+        <button
+          class="btn btn-secondary"
+          style="color: var(--st-bad)"
+          onclick="openDelModal()"
+        >
+          Delete Source
+        </button>
+      </div>
+    </div>
+    <div class="side-card">
+      <h4>Auth Config (masked)</h4>
+      <pre
+        id="authPre"
+        style="
+          font-family: var(--font-code);
+          font-size: 11px;
+          color: var(--t3);
+          white-space: pre-wrap;
+          word-break: break-all;
+          margin: 0;
+        "
+      >
+—</pre
+      >
+    </div>
+    <div class="side-card">
+      <h4>Connected Destinations</h4>
+      <div id="connList">
+        <div style="color: var(--t3); font-size: 13px">Loading…</div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal-backdrop" id="delModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Delete this source?</span>
+      <button class="modal-close" onclick="closeDelModal()">✕</button>
+    </div>
+    <p
+      style="
+        color: var(--t2);
+        font-size: 14px;
+        line-height: 1.6;
+        margin-bottom: 20px;
+      "
+    >
+      All connections using this source will stop working. This cannot be
+      undone.
+    </p>
+    <div style="display: flex; gap: 8px">
+      <button
+        class="btn btn-primary"
+        style="background: var(--st-bad)"
+        onclick="doDelete()"
+        id="delBtn"
+      >
+        Delete
+      </button>
+      <button class="btn btn-secondary" onclick="closeDelModal()">
+        Cancel
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Use Jinja to inject the variable securely from the backend
+  const srcId = "{{ source_id }}";
+
+  const userId = localStorage.getItem("userId") || "1";
+  const projectId = "{{ project_id }}";
+  const API = `/api/projects/${projectId}/sources/${srcId}`;
+
+  // Update this headers object if you are using JWT tokens (e.g., Bearer auth)
+  const H = { "Content-Type": "application/json", "X-User-Id": userId };
+  let src = null;
+
+  function qsp(k) {
+    return new URLSearchParams(window.location.search).get(k);
+  }
+
+  async function loadSource() {
+    try {
+      const res = await fetch(API, { headers: H });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || res.status);
+      src = data;
+      render(src);
+      loadConnections();
+    } catch (e) {
+      showBanner("err", e.message);
+    }
+  }
+
+  function render(s) {
+    document.getElementById("srcTitle").textContent = s.source_name;
+    document.getElementById("srcSubtitle").textContent =
+      s.description || "Ingress source overview.";
+    document.getElementById("endpointUrl").textContent = s.ingestion_url || "—";
+    document.getElementById("dId").textContent = s.id;
+    document.getElementById("dAuth").textContent = s.auth_type;
+    document.getElementById("dCreated").textContent = fmtDate(s.created_at);
+    document.getElementById("dDesc").textContent = s.description || "—";
+    document.getElementById("editName").value = s.source_name;
+    document.getElementById("editDesc").value = s.description || "";
+    const active = s.is_active;
+    document.getElementById("dStatus").innerHTML =
+      `<span class="pill ${active ? "pill-ok" : "pill-bad"}"><span class="pill-dot"></span>${active ? "Active" : "Paused"}</span>`;
+    const lbl = active ? "Pause Source" : "Resume Source";
+    document.getElementById("toggleBtn").textContent = lbl;
+    document.getElementById("sideToggleBtn").textContent = lbl;
+    document.getElementById("authPre").textContent = s.auth_config
+      ? JSON.stringify(s.auth_config, null, 2)
+      : "No auth config.";
+  }
+
+  async function loadConnections() {
+    try {
+      const res = await fetch(
+        `/api/projects/${projectId}/connections?per_page=50`,
+        { headers: H },
+      );
+      const data = await res.json();
+      const mine = (data.items || []).filter((c) => c.source_id == srcId);
+      const el = document.getElementById("connList");
+      if (!mine.length) {
+        el.innerHTML =
+          '<div style="color:var(--t3);font-size:13px">No connections yet.</div>';
+        return;
+      }
+      el.innerHTML = mine
+        .map(
+          (c) => `
+        <div class="conn-row">
+          <span style="color:var(--t1);font-weight:600;font-size:13px">${escHtml(c.connection_name)}</span>
+          <span class="pill ${c.is_active ? "pill-ok" : "pill-bad"}" style="font-size:10px"><span class="pill-dot"></span>${c.is_active ? "On" : "Off"}</span>
+        </div>`,
+        )
+        .join("");
+    } catch {
+      document.getElementById("connList").innerHTML =
+        '<div style="color:var(--t3);font-size:13px">Could not load.</div>';
+    }
+  }
+
+  async function doToggle() {
+    try {
+      const res = await fetch(`${API}/toggle`, { method: "POST", headers: H });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail);
+      if (src) {
+        src.is_active = data.is_active;
+        render(src);
+      }
+    } catch (e) {
+      showBanner("err", e.message);
+    }
+  }
+
+  function resetDetails() {
+    if (src) {
+      document.getElementById("editName").value = src.source_name;
+      document.getElementById("editDesc").value = src.description || "";
+    }
+  }
+
+  async function saveDetails() {
+    const btn = document.getElementById("saveBtn");
+    btn.disabled = true;
+    btn.textContent = "Saving…";
+    try {
+      const res = await fetch(API, {
+        method: "PATCH",
+        headers: H,
+        body: JSON.stringify({
+          source_name: document.getElementById("editName").value.trim(),
+          description: document.getElementById("editDesc").value.trim() || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail);
+      src = data;
+      render(src);
+      showBanner("ok", "Source updated successfully.");
+    } catch (e) {
+      showBanner("err", e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Save Changes";
+    }
+  }
+
+  function openDelModal() {
+    document.getElementById("delModal").classList.add("open");
+  }
+  function closeDelModal() {
+    document.getElementById("delModal").classList.remove("open");
+  }
+
+  async function doDelete() {
+    const btn = document.getElementById("delBtn");
+    btn.disabled = true;
+    btn.textContent = "Deleting…";
+    try {
+      const res = await fetch(API, { method: "DELETE", headers: H });
+      if (!res.ok) throw new Error((await res.json()).detail);
+      window.location = `/projects/${projectId}/sources`;
+    } catch (e) {
+      showBanner("err", e.message);
+      btn.disabled = false;
+      btn.textContent = "Delete";
+    }
+  }
+
+  function goSettings() {
+    if (!src) return;
+    const p = new URLSearchParams({
+      project_id: projectId,
+      name: src.source_name,
+      token: src.source_token,
+      auth: src.auth_type,
+    });
+    window.location = `/projects/${projectId}/sources/${srcId}/settings`;
+  }
+
+  function copyEndpoint() {
+    const url = document.getElementById("endpointUrl").textContent;
+    navigator.clipboard
+      .writeText(url)
+      .then(() => showBanner("ok", "Endpoint URL copied!"))
+      .catch(() => {});
+  }
+
+  function showBanner(type, msg) {
+    const el = document.getElementById(
+      type === "ok" ? "okBanner" : "errBanner",
+    );
+    el.textContent = msg;
+    el.style.display = "block";
+    setTimeout(() => (el.style.display = "none"), 4000);
+  }
+
+  function escHtml(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return "—";
+    try {
+      return new Date(iso).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+    } catch {
+      return iso;
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    loadSource();
+    if (window.lucide) lucide.createIcons();
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,691 @@
+{% extends 'base.html' %} {% block title %}Destinations — SimpHook{% endblock %}
+{% block page_name %}Destinations{% endblock %} {% block extra_css %}
+<style>
+  .sh-table-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .sh-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .sh-table thead th {
+    padding: 12px 18px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--t3);
+    border-bottom: 1px solid var(--border-soft);
+    text-align: left;
+  }
+  .sh-table tbody tr {
+    border-bottom: 1px solid var(--border-soft);
+    transition: background var(--trans-fast);
+    cursor: pointer;
+  }
+  .sh-table tbody tr:last-child {
+    border-bottom: none;
+  }
+  .sh-table tbody tr:hover {
+    background: var(--bg-hover);
+  }
+  .sh-table td {
+    padding: 14px 18px;
+    font-size: 13px;
+    color: var(--t2);
+    vertical-align: middle;
+  }
+  .sh-name {
+    font-weight: 700;
+    color: var(--t1);
+    font-size: 14px;
+  }
+  .sh-url {
+    font-family: var(--font-code);
+    font-size: 11px;
+    color: var(--t3);
+    background: var(--bg-hover);
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .sh-auth-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent-sec);
+    background: var(--sec-glow);
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-family: var(--font-code);
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .pill-ok {
+    background: var(--st-ok-bg);
+    color: var(--st-ok);
+  }
+  .pill-bad {
+    background: var(--st-bad-bg);
+    color: var(--st-bad);
+  }
+  .pill-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .row-actions {
+    display: flex;
+    gap: 6px;
+    opacity: 0;
+    transition: opacity var(--trans-fast);
+  }
+  .sh-table tbody tr:hover .row-actions {
+    opacity: 1;
+  }
+  .act-btn {
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 7px;
+    border: 1px solid var(--border-hard);
+    background: var(--bg-card);
+    color: var(--t2);
+    cursor: pointer;
+    transition: all var(--trans-fast);
+  }
+  .act-btn:hover {
+    background: var(--bg-hover);
+    color: var(--t1);
+  }
+  .act-btn.danger {
+    color: var(--st-bad);
+  }
+  .act-btn.danger:hover {
+    background: var(--st-bad-bg);
+    border-color: var(--st-bad);
+  }
+  .filter-bar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .filter-select {
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    color: var(--t1);
+    border-radius: 9px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-family: var(--font-ui);
+    cursor: pointer;
+  }
+  .count-badge {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--t3);
+    margin-left: auto;
+  }
+  .pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    border-top: 1px solid var(--border-soft);
+  }
+  .page-info {
+    font-size: 12px;
+    color: var(--t3);
+    font-weight: 600;
+  }
+  .empty-state {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--t3);
+  }
+  /* Modal */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(4px);
+    z-index: 900;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+  .modal {
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 18px;
+    padding: 28px;
+    width: 500px;
+    max-width: 95vw;
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+  }
+  .modal-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--t1);
+  }
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--t3);
+    cursor: pointer;
+    font-size: 22px;
+    line-height: 1;
+    padding: 2px 6px;
+    border-radius: 6px;
+    transition: all var(--trans-fast);
+  }
+  .modal-close:hover {
+    color: var(--t1);
+    background: var(--bg-hover);
+  }
+  .modal-footer {
+    display: flex;
+    gap: 8px;
+    margin-top: 22px;
+  }
+  .err-msg {
+    color: var(--st-bad);
+    font-size: 13px;
+    margin-top: 8px;
+    display: none;
+  }
+  .provider-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .provider-card {
+    border: 1px solid var(--border-hard);
+    border-radius: 10px;
+    padding: 12px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all var(--trans-fast);
+  }
+  .provider-card:hover {
+    border-color: var(--t3);
+    background: var(--bg-hover);
+  }
+  .provider-card.selected {
+    border-color: var(--accent-sec);
+    background: var(--sec-glow);
+  }
+  .provider-card svg {
+    width: 20px;
+    height: 20px;
+    margin: 0 auto 6px;
+    display: block;
+  }
+  .provider-card span {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--t2);
+    display: block;
+  }
+  .provider-card.selected span {
+    color: var(--accent-sec);
+  }
+</style>
+{% endblock %} {% block content %}
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Destinations</h1>
+    <p class="page-subtitle">
+      Target endpoints where your incoming webhook events are delivered.
+    </p>
+  </div>
+  <button class="btn btn-primary" onclick="openCreateModal()">
+    <i data-lucide="plus"></i> New Destination
+  </button>
+</div>
+
+<div class="filter-bar">
+  <select
+    class="filter-select"
+    id="filterActive"
+    onchange="
+      currentPage = 1;
+      loadDestinations();
+    "
+  >
+    <option value="">All Destinations</option>
+    <option value="true">Active only</option>
+    <option value="false">Paused only</option>
+  </select>
+  <span class="count-badge" id="countBadge"></span>
+</div>
+
+<div class="sh-table-card">
+  <table class="sh-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Auth Type</th>
+        <th>Target URL</th>
+        <th>Status</th>
+        <th>Created</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="destBody">
+      <tr>
+        <td colspan="6" class="empty-state">Loading…</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="pagination">
+    <button
+      class="btn btn-secondary"
+      id="prevBtn"
+      onclick="changePage(-1)"
+      disabled
+    >
+      ← Prev
+    </button>
+    <span class="page-info" id="pageInfo"></span>
+    <button
+      class="btn btn-secondary"
+      id="nextBtn"
+      onclick="changePage(1)"
+      disabled
+    >
+      Next →
+    </button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="createModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">New Destination</span>
+      <button class="modal-close" onclick="closeCreateModal()">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Destination Name *</label>
+      <input id="c_name" class="form-input" placeholder="e.g. Production API" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Destination URL *</label>
+      <input
+        id="c_url"
+        type="url"
+        class="form-input"
+        placeholder="https://api.yourdomain.com/webhooks"
+      />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <input
+        id="c_desc"
+        class="form-input"
+        placeholder="Optional description"
+      />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Authentication Type</label>
+      <div class="provider-grid">
+        <div
+          class="provider-card selected"
+          onclick="selectAuthType(this, 'none')"
+        >
+          <i data-lucide="code-2"></i><span>None</span>
+        </div>
+        <div class="provider-card" onclick="selectAuthType(this, 'basic_auth')">
+          <i data-lucide="user-circle"></i><span>Basic Auth</span>
+        </div>
+        <div
+          class="provider-card"
+          onclick="selectAuthType(this, 'bearer_token')"
+        >
+          <i data-lucide="key-round"></i><span>Bearer Token</span>
+        </div>
+        <div class="provider-card" onclick="selectAuthType(this, 'api_key')">
+          <i data-lucide="hash"></i><span>API Key</span>
+        </div>
+        <div class="provider-card" onclick="selectAuthType(this, 'hmac')">
+          <i data-lucide="lock"></i><span>HMAC</span>
+        </div>
+        <div
+          class="provider-card"
+          onclick="selectAuthType(this, 'custom_header')"
+        >
+          <i data-lucide="tag"></i><span>Custom Header</span>
+        </div>
+      </div>
+      <input type="hidden" id="c_auth_type" value="none" />
+    </div>
+    <div id="c_auth_fields"></div>
+    <div class="err-msg" id="createErr"></div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="submitCreate()" id="createBtn">
+        Create Destination
+      </button>
+      <button class="btn btn-secondary" onclick="closeCreateModal()">
+        Cancel
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="deleteModal">
+  <div class="modal" style="width: 380px">
+    <div class="modal-header">
+      <span class="modal-title">Delete Destination?</span>
+      <button class="modal-close" onclick="closeDeleteModal()">✕</button>
+    </div>
+    <p style="color: var(--t2); font-size: 14px; line-height: 1.6">
+      This will permanently remove the destination. Connections pointing here
+      will fail.
+    </p>
+    <div class="modal-footer">
+      <button
+        class="btn btn-primary"
+        style="background: var(--st-bad)"
+        onclick="confirmDelete()"
+        id="delConfirmBtn"
+      >
+        Delete
+      </button>
+      <button class="btn btn-secondary" onclick="closeDeleteModal()">
+        Cancel
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const userId = localStorage.getItem("userId") || "1";
+  const projectId = "{{ project_id }}";
+  const API = `/api/projects/${projectId}/destinations`;
+  const H = { "Content-Type": "application/json", "X-User-Id": userId };
+
+  let currentPage = 1,
+    perPage = 10,
+    totalItems = 0,
+    deleteId = null;
+
+  async function loadDestinations() {
+    const filter = document.getElementById("filterActive").value;
+    let url = `${API}?page=${currentPage}&per_page=${perPage}`;
+    if (filter) url += `&is_active=${filter}`;
+
+    const tbody = document.getElementById("destBody");
+    tbody.innerHTML =
+      '<tr><td colspan="6" class="empty-state">Loading…</td></tr>';
+
+    try {
+      const res = await fetch(url, { headers: H });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || res.status);
+
+      totalItems = data.total;
+      document.getElementById("countBadge").textContent =
+        `${totalItems} destination${totalItems !== 1 ? "s" : ""}`;
+
+      if (!data.items.length) {
+        tbody.innerHTML =
+          '<tr><td colspan="6" style="padding:60px;text-align:center;color:var(--t3);font-weight:600">No destinations found. Create one to start routing webhooks.</td></tr>';
+      } else {
+        tbody.innerHTML = data.items
+          .map(
+            (d) => `
+          <tr onclick="goDestination(${d.id})">
+            <td><div class="sh-name">${escHtml(d.destination_name)}</div>${d.description ? `<div style="font-size:12px;color:var(--t3);margin-top:3px">${escHtml(d.description)}</div>` : ""}</td>
+            <td><span class="sh-auth-badge">${d.auth_type}</span></td>
+            <td><span class="sh-url">${d.destination_url.length > 40 ? d.destination_url.slice(0, 40) + "…" : d.destination_url}</span></td>
+            <td><span class="pill ${d.is_active ? "pill-ok" : "pill-bad"}"><span class="pill-dot"></span>${d.is_active ? "Active" : "Paused"}</span></td>
+            <td style="color:var(--t3);font-size:12px">${fmtDate(d.created_at)}</td>
+            <td onclick="event.stopPropagation()">
+              <div class="row-actions">
+                <button class="act-btn" onclick="toggleDest(event,${d.id})" id="tgl-${d.id}">${d.is_active ? "Pause" : "Resume"}</button>
+                <button class="act-btn danger" onclick="openDeleteModal(event,${d.id})">Delete</button>
+              </div>
+            </td>
+          </tr>`,
+          )
+          .join("");
+      }
+      renderPagination();
+    } catch (e) {
+      tbody.innerHTML = `<tr><td colspan="6" style="padding:30px;text-align:center;color:var(--st-bad)">${e.message}</td></tr>`;
+    }
+  }
+
+  function renderPagination() {
+    const total = Math.ceil(totalItems / perPage) || 1;
+    document.getElementById("pageInfo").textContent =
+      `Page ${currentPage} of ${total}`;
+    document.getElementById("prevBtn").disabled = currentPage <= 1;
+    document.getElementById("nextBtn").disabled = currentPage >= total;
+  }
+  function changePage(d) {
+    currentPage += d;
+    loadDestinations();
+  }
+
+  function goDestination(id) {
+    const p = new URLSearchParams({ project_id: projectId });
+    window.location = `/projects/${projectId}/destinations/${id}`;
+  }
+
+  async function toggleDest(e, id) {
+    e.stopPropagation();
+    const btn = document.getElementById(`tgl-${id}`);
+    btn.disabled = true;
+    try {
+      const res = await fetch(`${API}/${id}/toggle`, {
+        method: "POST",
+        headers: H,
+      });
+      if (!res.ok) throw new Error((await res.json()).detail);
+      loadDestinations();
+    } catch (err) {
+      alert(err.message);
+      btn.disabled = false;
+    }
+  }
+
+  function openDeleteModal(e, id) {
+    e.stopPropagation();
+    deleteId = id;
+    document.getElementById("deleteModal").classList.add("open");
+  }
+  function closeDeleteModal() {
+    document.getElementById("deleteModal").classList.remove("open");
+    deleteId = null;
+  }
+  async function confirmDelete() {
+    const btn = document.getElementById("delConfirmBtn");
+    btn.disabled = true;
+    btn.textContent = "Deleting…";
+    try {
+      const res = await fetch(`${API}/${deleteId}`, {
+        method: "DELETE",
+        headers: H,
+      });
+      if (!res.ok) throw new Error((await res.json()).detail);
+      closeDeleteModal();
+      loadDestinations();
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Delete";
+    }
+  }
+
+  function openCreateModal() {
+    document.getElementById("createModal").classList.add("open");
+    document.getElementById("c_auth_type").value = "none";
+    document.getElementById("c_auth_fields").innerHTML = "";
+    document.getElementById("createErr").style.display = "none";
+    document.getElementById("c_name").value = "";
+    document.getElementById("c_url").value = "";
+    document.getElementById("c_desc").value = "";
+    document
+      .querySelectorAll(".provider-card")
+      .forEach((c, i) => c.classList.toggle("selected", i === 0));
+    if (window.lucide) lucide.createIcons();
+  }
+  function closeCreateModal() {
+    document.getElementById("createModal").classList.remove("open");
+  }
+
+  function selectAuthType(el, type) {
+    document
+      .querySelectorAll(".provider-card")
+      .forEach((c) => c.classList.remove("selected"));
+    el.classList.add("selected");
+    document.getElementById("c_auth_type").value = type;
+    renderAuthFields("c_", type, null);
+  }
+
+  function renderAuthFields(pfx, auth, cfg) {
+    const c = cfg || {};
+    const container = document.getElementById(`${pfx}auth_fields`);
+    if (!container) return;
+    const f = (label, id, type = "text", ph = "", val = "") =>
+      `<div class="form-group"><label class="form-label">${label}</label><input id="${pfx}${id}" class="form-input" type="${type}" placeholder="${ph}" value="${escAttr(val)}"></div>`;
+    let html = "";
+    if (auth === "basic_auth")
+      html =
+        f("Username *", "user", "text", "", c.username || "") +
+        f("Password *", "pass", "password", "", c.password || "");
+    else if (auth === "bearer_token")
+      html = f("Token *", "token", "text", "", c.token || "");
+    else if (auth === "api_key")
+      html =
+        f("API Key Value *", "value", "text", "", c.value || "") +
+        f("Header Name", "header", "text", "X-Api-Key", c.header || "");
+    else if (auth === "hmac")
+      html =
+        f("Secret *", "secret", "text", "", c.secret || "") +
+        `<div class="form-group"><label class="form-label">Algorithm</label><select id="${pfx}algo" class="form-input"><option value="sha256" ${(c.algorithm || "sha256") === "sha256" ? "selected" : ""}>sha256</option><option value="sha1" ${c.algorithm === "sha1" ? "selected" : ""}>sha1</option></select></div>` +
+        f("Header", "header", "text", "X-Signature", c.header || "");
+    else if (auth === "custom_header")
+      html =
+        f("Header Name *", "header", "text", "X-Custom-Auth", c.header || "") +
+        f("Header Value *", "value", "text", "", c.value || "");
+    container.innerHTML = html;
+  }
+
+  function buildAuthConfig(pfx, auth) {
+    const g = (id) => {
+      const el = document.getElementById(`${pfx}${id}`);
+      return el ? el.value.trim() : "";
+    };
+    if (auth === "none") return null;
+    if (auth === "basic_auth")
+      return { username: g("user"), password: g("pass") };
+    if (auth === "bearer_token") return { token: g("token") };
+    if (auth === "api_key")
+      return { value: g("value"), header: g("header") || "X-Api-Key" };
+    if (auth === "hmac")
+      return {
+        secret: g("secret"),
+        algorithm: g("algo") || "sha256",
+        header: g("header") || "X-Signature",
+      };
+    if (auth === "custom_header")
+      return { header: g("header"), value: g("value") };
+    return null;
+  }
+
+  async function submitCreate() {
+    const errEl = document.getElementById("createErr");
+    errEl.style.display = "none";
+    const name = document.getElementById("c_name").value.trim();
+    const url = document.getElementById("c_url").value.trim();
+    const auth = document.getElementById("c_auth_type").value;
+
+    if (!name || !url) {
+      showErr(errEl, "Destination name and URL are required.");
+      return;
+    }
+
+    const btn = document.getElementById("createBtn");
+    btn.disabled = true;
+    btn.textContent = "Creating…";
+    try {
+      const res = await fetch(API, {
+        method: "POST",
+        headers: H,
+        body: JSON.stringify({
+          destination_name: name,
+          destination_url: url,
+          description: document.getElementById("c_desc").value.trim() || null,
+          auth_type: auth,
+          auth_config: buildAuthConfig("c_", auth),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || res.status);
+      closeCreateModal();
+      currentPage = 1;
+      loadDestinations();
+    } catch (e) {
+      showErr(errEl, e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Create Destination";
+    }
+  }
+
+  function showErr(el, msg) {
+    el.textContent = msg;
+    el.style.display = "block";
+  }
+  function escHtml(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+  function escAttr(s) {
+    return String(s || "").replace(/"/g, "&quot;");
+  }
+  function fmtDate(iso) {
+    try {
+      return new Date(iso).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+    } catch {
+      return iso;
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    loadDestinations();
+    if (window.lucide) lucide.createIcons();
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,552 @@
+{% extends "base.html" %} {% block title %}Issue Triggers{% endblock %} {% block
+page_name %}Issue Triggers{% endblock %} {% block nav_triggers %}active{%
+endblock %} {% block extra_css %}
+<style>
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .page-header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--t1);
+  }
+
+  /* Trigger Table */
+  .trigger-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .trigger-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--t3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .trigger-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    font-size: 13px;
+    color: var(--t2);
+    vertical-align: middle;
+  }
+  .trigger-table tr:last-child td {
+    border-bottom: none;
+  }
+  .trigger-table tr:hover td {
+    background: var(--bg-hover);
+  }
+
+  /* Toggle Switch */
+  .toggle-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .toggle {
+    position: relative;
+    width: 40px;
+    height: 22px;
+    cursor: pointer;
+  }
+  .toggle input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    border-radius: 22px;
+    background: var(--bg-hover);
+    border: 1px solid var(--glass-border);
+    transition: all 0.25s;
+  }
+  .toggle-slider::before {
+    content: "";
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--t3);
+    left: 2px;
+    top: 2px;
+    transition: all 0.25s;
+  }
+  .toggle input:checked + .toggle-slider {
+    background: rgba(0, 229, 255, 0.2);
+    border-color: var(--accent-cyan);
+  }
+  .toggle input:checked + .toggle-slider::before {
+    background: var(--accent-cyan);
+    transform: translateX(18px);
+    box-shadow: 0 0 8px var(--accent-cyan);
+  }
+
+  /* Scope / trigger_on chips */
+  .chip {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--bg-hover);
+    color: var(--t2);
+    border: 1px solid var(--glass-border);
+    margin: 2px;
+  }
+  .chip-scope-all {
+    color: var(--accent-cyan);
+    border-color: rgba(0, 229, 255, 0.3);
+    background: rgba(0, 229, 255, 0.07);
+  }
+  .chip-type-df {
+    color: #f43f5e;
+    border-color: rgba(244, 63, 94, 0.3);
+    background: rgba(244, 63, 94, 0.07);
+  }
+  .chip-type-fi {
+    color: #f59e0b;
+    border-color: rgba(245, 158, 11, 0.3);
+    background: rgba(245, 158, 11, 0.07);
+  }
+  .chip-type-de {
+    color: #9d4edd;
+    border-color: rgba(157, 78, 221, 0.3);
+    background: rgba(157, 78, 221, 0.07);
+  }
+
+  /* Delete btn */
+  .del-btn {
+    height: 28px;
+    width: 28px;
+    border-radius: 6px;
+    border: 1px solid rgba(244, 63, 94, 0.3);
+    background: rgba(244, 63, 94, 0.07);
+    color: #f43f5e;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .del-btn:hover {
+    background: rgba(244, 63, 94, 0.15);
+  }
+
+  /* Scope radio group */
+  .radio-group {
+    display: flex;
+    gap: 12px;
+  }
+  .radio-option {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--t2);
+  }
+  .radio-option input {
+    accent-color: var(--accent-cyan);
+  }
+
+  /* Checkboxes */
+  .check-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .check-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--t2);
+    cursor: pointer;
+  }
+  .check-option input {
+    accent-color: var(--accent-cyan);
+    width: 14px;
+    height: 14px;
+  }
+</style>
+{% endblock %} {% block content %}
+<div class="animate-up">
+  <div class="page-header">
+    <div>
+      <h1>Issue Triggers</h1>
+      <p style="color: var(--t3); font-size: 13px; margin-top: 4px">
+        Configure when issues are opened and who gets notified
+      </p>
+    </div>
+    <button class="btn-glow" onclick="openModal('createModal')">
+      <i data-lucide="plus"></i> Create Issue Trigger
+    </button>
+  </div>
+
+  <!-- Trigger table -->
+  <div class="glass-panel">
+    <div id="triggerTableWrap" style="overflow-x: auto">
+      <!-- filled by JS -->
+    </div>
+  </div>
+</div>
+
+<!-- ── CREATE TRIGGER MODAL ── -->
+<div class="modal-overlay" id="createModal">
+  <div
+    class="modal"
+    style="position: relative; max-height: 90vh; overflow-y: auto"
+  >
+    <button class="modal-close" onclick="closeModal('createModal')">
+      <i data-lucide="x" style="width: 14px; height: 14px"></i>
+    </button>
+    <div class="modal-title">Create Issue Trigger</div>
+    <div class="modal-sub">
+      Define when an issue should be opened for this project
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label>Trigger Name</label>
+        <input
+          type="text"
+          id="c_name"
+          placeholder="e.g. All connection failures"
+        />
+      </div>
+
+      <div class="field">
+        <label>Connection Scope</label>
+        <div class="radio-group">
+          <label class="radio-option">
+            <input
+              type="radio"
+              name="c_scope"
+              value="all"
+              checked
+              onchange="onScopeChange(this.value)"
+            />
+            All Connections
+          </label>
+          <label class="radio-option">
+            <input
+              type="radio"
+              name="c_scope"
+              value="specific"
+              onchange="onScopeChange(this.value)"
+            />
+            Specific Connection
+          </label>
+        </div>
+      </div>
+
+      <div class="field" id="c_conn_field" style="display: none">
+        <label>Select Connection</label>
+        <select id="c_connection_id">
+          <option value="">Loading…</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Trigger On</label>
+        <div class="check-group">
+          <label class="check-option"
+            ><input
+              type="checkbox"
+              value="delivery_failure"
+              id="c_df"
+              checked
+            />
+            Delivery Failure (non-2xx / timeout)</label
+          >
+          <label class="check-option"
+            ><input type="checkbox" value="filtered" id="c_fi" /> Filtered
+            (event blocked by rules)</label
+          >
+          <label class="check-option"
+            ><input type="checkbox" value="destination_error" id="c_de" />
+            Destination Error</label
+          >
+          <label class="check-option"
+            ><input type="checkbox" value="no_connections" id="c_nc" />
+            No Active Connections (source has nowhere to deliver)</label
+          >
+        </div>
+      </div>
+
+      <div
+        class="field"
+        style="
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        "
+      >
+        <label style="margin: 0">Enabled</label>
+        <label class="toggle">
+          <input type="checkbox" id="c_enabled" checked />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <div
+        class="field"
+        style="
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        "
+      >
+        <label style="margin: 0">Send Email to Members</label>
+        <label class="toggle">
+          <input type="checkbox" id="c_email" checked />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('createModal')">
+        Cancel
+      </button>
+      <button class="btn-glow" onclick="createTrigger()">Create Trigger</button>
+    </div>
+  </div>
+</div>
+
+{% endblock %} {% block extra_js %}
+<script>
+  const PROJECT_ID = "{{ project_id }}";
+  let connections = [];
+
+  /* ── helpers ───────────────────── */
+  function typeChip(t) {
+    const map = {
+      delivery_failure: ["chip chip-type-df", "Delivery Failure"],
+      filtered: ["chip chip-type-fi", "Filtered"],
+      destination_error: ["chip", "Dest Error"],
+      no_connections: ["chip", "No Connections"],
+    };
+    const [cls, lbl] = map[t] || ["chip", t];
+    return `<span class="${cls}">${lbl}</span>`;
+  }
+
+  /* ── render table ──────────────── */
+  function renderTriggers(items) {
+    const wrap = document.getElementById("triggerTableWrap");
+    if (!items.length) {
+      wrap.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon"><i data-lucide="bell-off"></i></div>
+        <h3>No triggers yet</h3>
+        <p>Create a trigger to start monitoring for issues.</p>
+      </div>`;
+      if (window.lucide) lucide.createIcons();
+      return;
+    }
+
+    const rows = items
+      .map((t) => {
+        const scopeChip =
+          t.connection_scope === "all"
+            ? `<span class="chip chip-scope-all">All Connections</span>`
+            : `<span class="chip">${connName(t.connection_id)}</span>`;
+        const typeChips = (t.trigger_on || []).map(typeChip).join(" ");
+        return `
+      <tr>
+        <td style="font-weight:600;color:var(--t1)">${t.trigger_name}</td>
+        <td>${scopeChip}</td>
+        <td>${typeChips}</td>
+        <td>
+          <div class="toggle-wrap">
+            <label class="toggle" title="${t.is_enabled ? "Enabled" : "Disabled"}">
+              <input type="checkbox" ${t.is_enabled ? "checked" : ""} onchange="toggleEnabled(${t.id})"/>
+              <span class="toggle-slider"></span>
+            </label>
+            <span style="font-size:12px;color:var(--t3)">${t.is_enabled ? "Enabled" : "Disabled"}</span>
+          </div>
+        </td>
+        <td>
+          <div class="toggle-wrap">
+            <label class="toggle" title="${t.send_email ? "Email on" : "Email off"}">
+              <input type="checkbox" ${t.send_email ? "checked" : ""} onchange="toggleEmail(${t.id})"/>
+              <span class="toggle-slider"></span>
+            </label>
+            <span style="font-size:12px;color:var(--t3)">${t.send_email ? "On" : "Off"}</span>
+          </div>
+        </td>
+        <td>
+          <button class="del-btn" onclick="deleteTrigger(${t.id})" title="Delete">
+            <i data-lucide="trash-2" style="width:12px;height:12px"></i>
+          </button>
+        </td>
+      </tr>`;
+      })
+      .join("");
+
+    wrap.innerHTML = `
+    <table class="trigger-table">
+      <thead>
+        <tr>
+          <th>Name</th><th>Scope</th><th>Triggers On</th>
+          <th>Enabled</th><th>Email</th><th></th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+    if (window.lucide) lucide.createIcons();
+  }
+
+  function connName(id) {
+    const c = connections.find((c) => c.id === id);
+    return c ? c.connection_name : `#${id}`;
+  }
+
+  /* ── fetch triggers ────────────── */
+  async function loadTriggers() {
+    try {
+      const res = await fetch(`/api/projects/${PROJECT_ID}/issue-triggers`);
+      const data = await res.json();
+      renderTriggers(data);
+    } catch {
+      showToast("Failed to load triggers", "error");
+    }
+  }
+
+  /* ── load connections for dropdown */
+  async function loadConnections() {
+    try {
+      const res = await fetch(
+        `/api/projects/${PROJECT_ID}/connections?per_page=200`,
+      );
+      const data = await res.json();
+      connections = data.items || [];
+      const sel = document.getElementById("c_connection_id");
+      sel.innerHTML = connections.length
+        ? connections
+            .map((c) => `<option value="${c.id}">${c.connection_name}</option>`)
+            .join("")
+        : `<option value="">No connections found</option>`;
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /* ── scope toggle ──────────────── */
+  function onScopeChange(val) {
+    document.getElementById("c_conn_field").style.display =
+      val === "specific" ? "block" : "none";
+  }
+
+  /* ── create trigger ────────────── */
+  async function createTrigger() {
+    const name = document.getElementById("c_name").value.trim();
+    if (!name) {
+      showToast("Trigger name is required", "error");
+      return;
+    }
+
+    const scope = document.querySelector("input[name='c_scope']:checked").value;
+    const connId =
+      scope === "specific"
+        ? parseInt(document.getElementById("c_connection_id").value)
+        : null;
+    const trigger_on = ["c_df", "c_fi", "c_de", "c_nc"]
+      .map((id) => document.getElementById(id))
+      .filter((el) => el.checked)
+      .map((el) => el.value);
+
+    if (!trigger_on.length) {
+      showToast("Select at least one trigger type", "error");
+      return;
+    }
+
+    const payload = {
+      trigger_name: name,
+      connection_scope: scope,
+      connection_id: connId,
+      trigger_on: trigger_on,
+      is_enabled: document.getElementById("c_enabled").checked,
+      send_email: document.getElementById("c_email").checked,
+    };
+
+    try {
+      const res = await fetch(`/api/projects/${PROJECT_ID}/issue-triggers`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const d = await res.json();
+        showToast(d.detail || "Failed", "error");
+        return;
+      }
+      showToast("Trigger created");
+      closeModal("createModal");
+      loadTriggers();
+    } catch {
+      showToast("Request failed", "error");
+    }
+  }
+
+  /* ── toggle enabled ─────────────── */
+  async function toggleEnabled(id) {
+    try {
+      await fetch(`/api/projects/${PROJECT_ID}/issue-triggers/${id}/toggle`, {
+        method: "POST",
+      });
+      showToast("Trigger updated");
+      loadTriggers();
+    } catch {
+      showToast("Failed", "error");
+    }
+  }
+
+  /* ── toggle email ───────────────── */
+  async function toggleEmail(id) {
+    try {
+      await fetch(
+        `/api/projects/${PROJECT_ID}/issue-triggers/${id}/toggle-email`,
+        { method: "POST" },
+      );
+      showToast("Email setting updated");
+      loadTriggers();
+    } catch {
+      showToast("Failed", "error");
+    }
+  }
+
+  /* ── delete ─────────────────────── */
+  async function deleteTrigger(id) {
+    if (!confirm("Delete this trigger?")) return;
+    try {
+      const res = await fetch(
+        `/api/projects/${PROJECT_ID}/issue-triggers/${id}`,
+        { method: "DELETE" },
+      );
+      if (!res.ok) {
+        showToast("Delete failed", "error");
+        return;
+      }
+      showToast("Trigger deleted");
+      loadTriggers();
+    } catch {
+      showToast("Failed", "error");
+    }
+  }
+
+  /* ── init ───────────────────────── */
+  document.addEventListener("DOMContentLoaded", () => {
+    loadTriggers();
+    loadConnections();
+  });
+</script>
+{% endblock %}

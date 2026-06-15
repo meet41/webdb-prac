@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Remove Access{% endblock %}
+{% block nav_dashboard %}{% endblock %}
+{% block nav_projects %}active{% endblock %}
+{% block page_name %}Remove Access{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Remove Project Access</h1>
+    <p class="page-subtitle">Revoke a member's access from this project.</p>
+  </div>
+</div>
+
+<div class="panel" style="max-width: 600px;">
+  <div class="panel-header">
+    <div class="panel-title">Access Control</div>
+  </div>
+  <div style="padding: 24px;">
+   <form method="POST">
+    <div class="form-group">
+      <label class="form-label">User IDs</label>
+      <input type="text" name="user_ids" class="form-input" placeholder="e.g. 3, 7, 12" required>
+      <span style="font-size: 12px; color: var(--t3); margin-top: 6px; display: block;">Enter one or more user IDs separated by commas.</span>
+    </div>  
+        
+      <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; background: var(--st-bad); color: #FFF; box-shadow: 0 4px 20px rgba(244, 63, 94, 0.3);">
+        <i data-lucide="user-minus"></i> Revoke Access
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

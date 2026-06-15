@@ -1,0 +1,1905 @@
+{% extends 'base.html' %} {% block title %}Connections — SimpHook{% endblock %}
+{% block page_name %}Connections{% endblock %} {% block extra_css %}
+<style>
+  /* ── Page header ───────────────────────────────────────────────── */
+  .conn-page-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100%;
+    box-sizing: border-box;
+
+    margin-bottom: 12px;
+    padding-bottom: 0;
+    border-bottom: none;
+}
+  .conn-page-header .header-left {
+    display: flex;
+    align-items: center;
+  }
+  .conn-page-header .header-left h1 {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--t1);
+    margin: 0;
+  }
+  .header-right {
+  display: flex;
+  align-items: center;
+}
+
+.conn-create-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-left: auto;
+}
+.btn.btn-primary {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 12px;
+    border-radius: 6px;
+}
+
+  /* ── Toolbar ─────────────────────────────────────────────────────── */
+  .conn-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    width: 100%;
+    gap: 16px;
+  }
+  .tb-left, .tb-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  
+  .tb-search {
+    position: relative;
+    width: 320px; /* Widened for better balance */
+    height: 38px; /* Taller element matching modern design standards */
+  }
+  .tb-search svg.search-ico {
+    position: absolute !important;
+    left: 12px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    width: 15px !important;
+    height: 15px !important;
+    color: var(--t3);
+    pointer-events: none;
+  }
+  .tb-search input {
+    width: 100%;
+    height: 100%;
+    padding: 0 14px 0 38px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 8px;
+    color: var(--t1);
+    font-size: 13px;
+    font-family: var(--font-ui);
+    transition: border-color 0.15s;
+    box-sizing: border-box;
+  }
+  .tb-search input::placeholder {
+    color: var(--t3);
+  }
+  .tb-search input:focus {
+    outline: none;
+    border-color: var(--accent-main);
+  }
+
+  .tb-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px; /* Matches search bar perfectly */
+    padding: 0 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 8px;
+    color: var(--t2);
+    font-size: 13px;
+    font-weight: 500;
+    font-family: var(--font-ui);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.15s, color 0.15s;
+    box-sizing: border-box;
+    position: relative;
+  }
+  .tb-pill:hover {
+    border-color: var(--border-hard);
+    color: var(--t1);
+  }
+  .tb-pill svg {
+    width: 15px !important;
+    height: 15px !important;
+    color: var(--t3);
+  }
+  .tb-pill svg.chevron {
+    width: 13px !important;
+    height: 13px !important;
+  }
+  .tb-pill.active-filter {
+    border-color: var(--accent-main);
+    color: var(--accent-main);
+    background: var(--accent-subtle);
+  }
+  .tb-pill.active-filter svg {
+    color: var(--accent-main);
+  }
+
+  /* Status dropdown */
+  .status-dd-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 9px;
+    padding: 4px;
+    min-width: 160px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    z-index: 400;
+  }
+  .status-dd-menu.open {
+    display: block;
+  }
+  .sd-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--t2);
+    cursor: pointer;
+    transition: background 0.1s, color 0.1s;
+  }
+  .sd-item:hover {
+    background: var(--bg-hover);
+    color: var(--t1);
+  }
+  .sd-item.active {
+    color: var(--t1);
+  }
+  .sd-item svg {
+    width: 15px !important;
+    height: 15px !important;
+    color: var(--accent-main);
+  }
+
+  /* ── Connection list wrapper ──────────────────────────────────── */
+  .conn-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Flow row ─────────────────────────────────────────────────── */
+  .flow-row {
+    display: grid;
+    grid-template-columns: minmax(240px, 300px) 1fr minmax(240px, 300px) 80px 40px;
+    align-items: center;
+    height: 56px;
+    position: relative;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  /* HOVER EFFECTS - Hookdeck style highlights */
+  .flow-row:hover .src-card { border-color: var(--accent-main); }
+  .flow-row:hover .src-card svg.ico { color: var(--accent-main); }
+  .flow-row:hover .dest-card { border-color: var(--accent-main); }
+  .flow-row:hover .dest-card svg.ico { color: var(--accent-main); }
+  
+  /* Make lines blue on hover */
+  .flow-row:hover .line-h-full,
+  .flow-row:hover .line-v-bottom,
+  .flow-row:hover .line-v-full,
+  .flow-row:hover .line-h-mid,
+  .flow-row:hover .line-h-rest { background: var(--accent-main); }
+  
+  .flow-row:hover .branch-last {
+    border-left-color: var(--accent-main);
+    border-bottom-color: var(--accent-main);
+  }
+  
+  .flow-row:hover .rule-box {
+    background: var(--accent-main);
+    border-color: var(--accent-main);
+    color: #fff;
+  }
+  .flow-row:hover .rule-box svg { color: #fff; }
+  
+  .flow-row:hover .arrow-icon { color: var(--accent-main); }
+  
+  .flow-row:hover .conn-name-pill {
+    background: var(--accent-main);
+    border-color: var(--accent-main);
+    color: #fff;
+  }
+
+  /* Source cell */
+  .cell-src {
+    display: flex;
+    align-items: center;
+    padding-left: 12px;
+    padding-right: 12px;
+    height: 100%;
+  }
+  .src-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--t1);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    transition: all 0.15s;
+  }
+  .src-card svg.ico {
+    width: 14px !important;
+    height: 14px !important;
+    color: var(--t3);
+    flex-shrink: 0;
+    transition: color 0.15s;
+  }
+
+  /* + button */
+  .add-btn {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    border: 1px solid var(--border-hard);
+    background: var(--bg-canvas);
+    color: var(--t3);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: all 0.15s;
+    margin-left: 8px;
+    padding: 0;
+  }
+  .add-btn svg { width: 12px !important; height: 12px !important; }
+  .flow-row:hover .add-btn { opacity: 1; }
+  .add-btn:hover {
+    border-color: var(--accent-main);
+    color: var(--accent-main);
+    background: var(--accent-subtle);
+  }
+
+  /* Connector branch cell */
+  .cell-branch {
+    position: relative;
+    height: 100%;
+    width: 100%;
+  }
+  .line-h-full {
+    position: absolute; bottom: 50%; left: 0; right: 0; height: 1px;
+    background: var(--border-hard); transition: background 0.15s;
+  }
+  .line-v-bottom {
+    position: absolute; top: 50%; bottom: 0; left: 24px; width: 1px;
+    background: var(--border-hard); transition: background 0.15s;
+  }
+  .line-v-full {
+    position: absolute; top: 0; bottom: 0; left: 24px; width: 1px;
+    background: var(--border-hard); transition: background 0.15s;
+  }
+  .line-h-mid {
+    position: absolute; bottom: 50%; left: 24px; right: 0; height: 1px;
+    background: var(--border-hard); transition: background 0.15s;
+  }
+  .branch-last {
+    position: absolute; top: 0; left: 24px; width: 16px; height: 50%;
+    border-left: 1px solid var(--border-hard);
+    border-bottom: 1px solid var(--border-hard);
+    border-bottom-left-radius: 8px;
+    box-sizing: border-box;
+    transition: border-color 0.15s;
+  }
+  .line-h-rest {
+    position: absolute; bottom: 50%; left: 40px; right: 0; height: 1px;
+    background: var(--border-hard); transition: background 0.15s;
+  }
+
+  .conn-name-pill {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--t2);
+    z-index: 3;
+    transition: all 0.15s;
+    pointer-events: none;
+    white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+
+  .branch-end-wrapper {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    z-index: 2;
+  }
+  .rule-box {
+    width: 24px; height: 24px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--t3);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    transition: all 0.15s;
+  }
+  .rule-box svg { width: 13px !important; height: 13px !important; transition: color 0.15s; }
+
+  .arrow-icon {
+    display: flex; align-items: center; justify-content: center;
+    color: var(--border-hard);
+    margin-left: -2px;
+    transition: color 0.15s;
+  }
+  .arrow-icon svg { width: 16px !important; height: 16px !important; }
+
+  /* Destination cell */
+  .cell-dest {
+    display: flex;
+    align-items: center;
+    padding-left: 12px;
+    padding-right: 12px;
+    height: 100%;
+  }
+  .dest-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--t1);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    transition: border-color 0.15s;
+  }
+  .dest-card svg.ico {
+    width: 14px !important;
+    height: 14px !important;
+    color: var(--t3);
+    flex-shrink: 0;
+    transition: color 0.15s;
+  }
+
+  /* NO DATA label */
+  .cell-nodata {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    font-size: 10px;
+    font-weight: 700;
+    font-family: var(--font-ui);
+    color: var(--border-hard);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  /* Expand button */
+  .cell-expand {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 12px;
+  }
+  .expand-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--t3);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.12s;
+  }
+  .expand-btn svg { width: 14px !important; height: 14px !important; }
+  .expand-btn:hover {
+    background: var(--bg-hover);
+    color: var(--t1);
+  }
+
+  /* Source group gap */
+  .source-group {
+    margin-bottom: 16px;
+  }
+
+  /* ── Detail Panel Popover ───────────────────────────────────────── */
+  .detail-panel {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: 440px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 10px;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.12);
+    z-index: 200;
+    cursor: default;
+    color:black;
+    animation: slideDown 0.15s ease;
+  }
+  .detail-panel.open {
+    display: block;
+  }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translate(-50%, -4px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .panel-inner {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .panel-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .panel-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 20px;
+    letter-spacing: 0.04em;
+  }
+  .panel-badge.active {
+    background: var(--st-ok-bg);
+    color: var(--st-ok);
+  }
+  .panel-badge.paused {
+    background: var(--st-bad-bg);
+    color: var(--st-bad);
+  }
+  .panel-badge svg {
+    width: 10px !important;
+    height: 10px !important;
+  }
+  .panel-btns {
+    display: flex;
+    gap: 6px;
+  }
+  .panel-open-btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--font-ui);
+    color: var(--t2);
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .panel-open-btn:hover {
+    border-color: var(--accent-main);
+    color: var(--t1);
+  }
+  .panel-open-btn svg {
+    width: 12px !important;
+    height: 12px !important;
+  }
+  .panel-more-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid var(--border-hard);
+    background: var(--bg-card);
+    color: var(--t2);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: all 0.12s;
+    padding: 0;
+  }
+  .panel-more-btn:hover {
+    border-color: var(--accent-main);
+  }
+  .panel-more-btn svg {
+    width: 14px !important;
+    height: 14px !important;
+  }
+  .panel-field-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--t3);
+    margin-bottom: 3px;
+  }
+  .panel-field-val {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--t1);
+  }
+
+  /* Rules */
+  .rules-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .rule-arrow {
+    display: flex;
+    justify-content: center;
+    padding: 2px 0;
+    color: var(--border-hard);
+  }
+  .rule-arrow svg {
+    width: 12px !important;
+    height: 12px !important;
+  }
+  .rule-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 11px;
+    background: var(--bg-card);
+    border: 1px dashed var(--border-hard);
+    border-radius: 7px;
+    transition: border-color 0.15s;
+  }
+  .rule-row.on {
+    border-color: var(--border-glow);
+    border-style: solid;
+  }
+  .hk-toggle {
+    position: relative;
+    width: 32px;
+    height: 17px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .hk-toggle input {
+    display: none;
+  }
+  .hk-track {
+    width: 32px;
+    height: 17px;
+    border-radius: 9px;
+    background: var(--border-hard);
+    transition: background 0.2s;
+    position: relative;
+  }
+  .hk-toggle input:checked ~ .hk-track {
+    background: var(--accent-main);
+  }
+  .hk-thumb {
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: white;
+    transition: left 0.2s;
+  }
+  .hk-toggle input:checked ~ .hk-track .hk-thumb {
+    left: 17px;
+  }
+  .rule-icon {
+    width: 12px;
+    height: 12px;
+    color: var(--t3);
+  }
+  .rule-name-text {
+    flex: 1;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--t2);
+  }
+  .rule-row.on .rule-name-text {
+    color: var(--t1);
+  }
+  .rule-info-btn {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: none;
+    background: none;
+    color: var(--t3);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .rule-info-btn svg {
+    width: 12px !important;
+    height: 12px !important;
+  }
+  /* Rule config panel */
+.rule-config {
+    display: none;
+    margin-top: 8px;
+    padding: 10px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-soft);
+    border-radius: 6px;
+    flex-direction: column;
+    gap: 8px;
+}
+.rule-config.open { display: flex; }
+.rule-config label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--t3);
+    margin-bottom: 2px;
+    display: block;
+}
+.rule-config input, .rule-config select {
+    width: 100%;
+    height: 30px;
+    padding: 0 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 5px;
+    color: var(--t1);
+    font-size: 12px;
+    font-family: var(--font-ui);
+    box-sizing: border-box;
+}
+.rule-config input:focus, .rule-config select:focus {
+    outline: none;
+    border-color: var(--accent-main);
+}
+.rule-config-row {
+    display: flex;
+    gap: 6px;
+}
+.rule-config-row > div { flex: 1; }
+/* Filter tabs */
+.filter-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border-soft);
+  margin-bottom: 8px;
+}
+.filter-tab {
+  padding: 6px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--t3);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+  user-select: none;
+}
+.filter-tab:hover {
+  color: var(--t1);
+}
+.filter-tab.active {
+  color: var(--t1);
+  border-bottom-color: var(--accent-main);
+}
+.rule-save-btn {
+    height: 28px;
+    padding: 0 12px;
+    background: var(--accent-main);
+    color: var(--accent-text);
+    border: none;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: var(--font-ui);
+    cursor: pointer;
+    align-self: flex-start;
+}
+.rule-save-btn:hover { opacity: 0.88; }
+.rule-row { flex-direction: column; align-items: stretch; }
+.rule-row-top {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+}
+
+  /* Dropdown */
+  .dropdown-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 9px;
+    padding: 4px;
+    min-width: 180px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    z-index: 300;
+    display: none;
+  }
+  .dropdown-menu.open {
+    display: block;
+  }
+  .dd-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 9px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--t2);
+    cursor: pointer;
+    transition: background 0.1s, color 0.1s;
+  }
+  .dd-item:hover {
+    background: var(--bg-hover);
+    color: var(--t1);
+  }
+  .dd-item.danger {
+    color: var(--st-bad);
+  }
+  .dd-item.danger:hover {
+    background: var(--st-bad-bg);
+  }
+  .dd-item svg {
+    width: 13px !important;
+    height: 13px !important;
+  }
+
+  /* ── Empty ─────────────────────────────────────────────────────── */
+  .empty-box {
+    padding: 56px 20px;
+    text-align: center;
+    background: var(--bg-card);
+    border: 1px dashed var(--border-hard);
+    border-radius: 10px;
+  }
+  .empty-box p {
+    color: var(--t3);
+    font-size: 13px;
+    margin: 0;
+  }
+
+  /* ── Create Drawer ─────────────────────────────────────────────── */
+  .drawer-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(3px);
+    z-index: 900;
+    align-items: flex-start;
+    justify-content: flex-end;
+  }
+  .drawer-backdrop.open {
+    display: flex;
+  }
+  .drawer {
+    background: var(--bg-card);
+    border-left: 1px solid var(--border-hard);
+    width: 520px;
+    max-width: 96vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    animation: slideInRight 0.2s ease;
+  }
+  @keyframes slideInRight {
+    from { transform: translateX(30px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  .drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border-soft);
+    flex-shrink: 0;
+  }
+  .drawer-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--t1);
+  }
+  .drawer-close {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    border: 1px solid var(--border-hard);
+    background: none;
+    color: var(--t2);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    transition: all 0.12s;
+  }
+  .drawer-close:hover {
+    border-color: var(--st-bad);
+    color: var(--st-bad);
+  }
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0;
+  }
+  .d-step {
+    display: flex;
+    gap: 13px;
+    padding: 18px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .d-step:last-child {
+    border-bottom: none;
+  }
+  .d-step-num {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--accent-main);
+    color: var(--accent-text);
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .d-step-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .d-step-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--t1);
+    margin-bottom: 2px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .d-step-desc {
+    font-size: 11px;
+    color: var(--t3);
+    margin-bottom: 10px;
+    line-height: 1.5;
+  }
+  .opt-badge {
+    font-size: 10px;
+    font-weight: 600;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-hard);
+    color: var(--t3);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .mode-tabs {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    padding: 5px 11px;
+    border-radius: 6px;
+    border: 1px solid var(--border-hard);
+    background: var(--bg-canvas);
+    color: var(--t3);
+    font-size: 11px;
+    font-weight: 600;
+    font-family: var(--font-ui);
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .mode-tab.active {
+    border-color: var(--accent-main);
+    color: var(--t1);
+    background: var(--accent-subtle);
+  }
+
+  .d-rules {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .d-rule-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 11px;
+    background: var(--bg-canvas);
+    border: 1px dashed var(--border-hard);
+    border-radius: 7px;
+    transition: border-color 0.15s;
+  }
+  .d-rule-row.on {
+    border-color: var(--border-glow);
+    border-style: solid;
+  }
+  .d-rule-name {
+    flex: 1;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--t2);
+  }
+  .d-rule-row.on .d-rule-name {
+    color: var(--t1);
+  }
+  .d-rule-icon {
+    width: 12px;
+    height: 12px;
+    color: var(--t3);
+  }
+  .d-arrow {
+    display: flex;
+    justify-content: center;
+    color: var(--border-hard);
+    padding: 2px 0;
+  }
+  .d-arrow svg {
+    width: 12px !important;
+    height: 12px !important;
+  }
+
+  .drawer-footer {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border-soft);
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .err-msg {
+    color: var(--st-bad);
+    font-size: 11px;
+    margin-top: 5px;
+    display: none;
+  }
+
+  /* ── Toast ─────────────────────────────────────────────────────── */
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    background: var(--bg-card);
+    color: var(--t1);
+    padding: 10px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border-hard);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    font-size: 12px;
+    font-weight: 600;
+    display: none;
+    z-index: 1000;
+  }
+</style>
+{% endblock %} {% block content %}
+
+<div class="conn-page-header">
+
+    <h1 class="page-title" style="margin-bottom: 20px;">
+        Connections
+    </h1>
+
+    <div class="header-right">
+      <button class="btn btn-primary conn-create-btn" onclick="openDrawer()">
+        <i data-lucide="plus" style="width: 14px; height: 14px; margin-right: 4px"></i>
+        New connection
+      </button>
+    </div>
+</div>
+
+<div class="conn-toolbar">
+  <div class="tb-left">
+    <div class="tb-search">
+      <i data-lucide="search" class="search-ico"></i>
+      <input id="searchInput" placeholder="Filter by ID or name…" oninput="renderGroups()" />
+    </div>
+
+    <div style="position: relative;">
+      <button id="statusBtn" class="tb-pill" onclick="toggleStatusDD(event)">
+        <i data-lucide="list-filter"></i>
+        <span id="statusLabel">Status</span>
+        <i data-lucide="chevron-down" class="chevron"></i>
+      </button>
+      <div class="status-dd-menu" id="statusMenu">
+        <div class="sd-item active" data-val="" onclick="setFilter('', this)">
+          All <i data-lucide="check-circle" class="sd-check"></i>
+        </div>
+        <div class="sd-item" data-val="true" onclick="setFilter('true', this)">
+          Enabled
+        </div>
+        <div class="sd-item" data-val="false" onclick="setFilter('false', this)">
+          Paused
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tb-right">
+    <div class="tb-pill" style="cursor: default">
+      <i data-lucide="layers"></i>
+      Group by <span style="font-weight: 600; color: var(--t1)">Source</span>
+      <i data-lucide="chevron-down" class="chevron"></i>
+    </div>
+
+    <div class="tb-pill" style="cursor: default">
+      <i data-lucide="arrow-up-down"></i>
+      Order by <span style="font-weight: 600; color: var(--t1)">Newest → Oldest</span>
+      <i data-lucide="chevron-down" class="chevron"></i>
+    </div>
+  </div>
+</div>
+
+<div id="connGroups" class="conn-list">
+  <div class="empty-box"><p>Loading…</p></div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<div class="drawer-backdrop" id="createDrawer">
+  <div class="drawer">
+    <div class="drawer-header">
+      <span class="drawer-title">Create connection</span>
+      <button class="drawer-close" onclick="closeDrawer()">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="d-step">
+        <div class="d-step-num">1</div>
+        <div class="d-step-body">
+          <div class="d-step-title">Define your event source</div>
+          <div class="d-step-desc">
+            The source that sends webhooks to SimpHook.
+          </div>
+          <div class="mode-tabs">
+            <button class="mode-tab active" onclick="srcMode('existing', this)">
+              Re-use existing
+            </button>
+            <button class="mode-tab" onclick="srcMode('new', this)">
+              Create new
+            </button>
+          </div>
+          <div id="srcExisting">
+            <label class="form-label">Source <span style="color: var(--st-bad)">*</span></label>
+            <select id="c_source" class="form-input">
+              <option value="">Loading…</option>
+            </select>
+          </div>
+          <div id="srcNew" style="display: none">
+            <label class="form-label">Source Name <span style="color: var(--st-bad)">*</span></label>
+            <input id="c_src_name" class="form-input" placeholder="e.g. GitHub Webhook" />
+          </div>
+        </div>
+      </div>
+
+      <div class="d-step">
+        <div class="d-step-num">2</div>
+        <div class="d-step-body">
+          <div class="d-step-title">Define your event destination</div>
+          <div class="d-step-desc">
+            Where SimpHook should forward the events.
+          </div>
+          <div class="mode-tabs">
+            <button class="mode-tab active" onclick="dstMode('existing', this)">
+              Re-use existing
+            </button>
+            <button class="mode-tab" onclick="dstMode('new', this)">
+              Create new
+            </button>
+          </div>
+          <div id="dstExisting">
+            <label class="form-label">Destination <span style="color: var(--st-bad)">*</span></label>
+            <select id="c_dest" class="form-input">
+              <option value="">Loading…</option>
+            </select>
+          </div>
+          <div id="dstNew" style="display: none">
+            <label class="form-label">Destination Name <span style="color: var(--st-bad)">*</span></label>
+            <input id="c_dst_name" class="form-input" placeholder="e.g. My API Server" />
+            <label class="form-label" style="margin-top: 7px">URL <span style="color: var(--st-bad)">*</span></label>
+            <input id="c_dst_url" class="form-input" placeholder="https://yourserver.com/webhook" />
+          </div>
+        </div>
+      </div>
+
+      <div class="d-step">
+        <div class="d-step-num">3</div>
+        <div class="d-step-body">
+          <div class="d-step-title">
+            Connection rules <span class="opt-badge">Optional</span>
+          </div>
+          <div class="d-step-desc">
+            Configure rules that dictate how events are routed.
+          </div>
+          <div class="d-rules">
+            <div class="d-rule-row" id="dr-dedup">
+              <label class="hk-toggle"
+                ><input type="checkbox" id="r_dedup" onchange="toggleDRule('dedup')" />
+                <div class="hk-track"><div class="hk-thumb"></div></div>
+              </label>
+              <i data-lucide="copy-x" class="d-rule-icon"></i>
+              <span class="d-rule-name">Deduplicate</span>
+            </div>
+            <div class="d-arrow"><i data-lucide="arrow-down"></i></div>
+            <div class="d-rule-row" id="dr-filter">
+              <label class="hk-toggle"
+                ><input type="checkbox" id="r_filter" onchange="toggleDRule('filter')" />
+                <div class="hk-track"><div class="hk-thumb"></div></div>
+              </label>
+              <i data-lucide="filter" class="d-rule-icon"></i>
+              <span class="d-rule-name">Filter</span>
+            </div>
+            <div class="d-arrow"><i data-lucide="arrow-down"></i></div>
+            <div class="d-rule-row" id="dr-delay">
+              <label class="hk-toggle"
+                ><input type="checkbox" id="r_delay" onchange="toggleDRule('delay')" />
+                <div class="hk-track"><div class="hk-thumb"></div></div>
+              </label>
+              <i data-lucide="clock" class="d-rule-icon"></i>
+              <span class="d-rule-name">Delay</span>
+            </div>
+            <div class="d-arrow"><i data-lucide="arrow-down"></i></div>
+            <div class="d-rule-row on" id="dr-retry">
+              <label class="hk-toggle"
+                ><input type="checkbox" id="r_retry" onchange="toggleDRule('retry')" checked />
+                <div class="hk-track"><div class="hk-thumb"></div></div>
+              </label>
+              <i data-lucide="refresh-cw" class="d-rule-icon"></i>
+              <span class="d-rule-name">Retry</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-step">
+        <div class="d-step-num">4</div>
+        <div class="d-step-body">
+          <div class="d-step-title">
+            Name your connection <span class="opt-badge">Optional</span>
+          </div>
+          <div class="d-step-desc">
+            Recommended when you have multiple connections with the same source
+            and destination.
+          </div>
+          <input id="c_name" class="form-input" placeholder="Enter a connection name or leave empty" />
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <button class="btn btn-primary" id="saveBtn" onclick="submitCreate()">
+        <i data-lucide="save" style="width: 13px; height: 13px; margin-right: 4px"></i>
+        Save connection
+      </button>
+      <button class="btn btn-secondary" onclick="closeDrawer()">Cancel</button>
+      <div class="err-msg" id="createErr" style="flex: 1; margin: 0"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const projectId = "{{ project_id }}";
+  const API = `/api/projects/${projectId}/connections`;
+  const H = { "Content-Type": "application/json" };
+
+  let allConns = [],
+    sourcesMap = {},
+    destsMap = {};
+  let connCache = {},
+    activeFilter = "";
+
+  /* ── Status dropdown ─────────────────────────────────────────── */
+  function toggleStatusDD(e) {
+    e.stopPropagation();
+    const menu = document.getElementById("statusMenu");
+    const wasOpen = menu.classList.contains("open");
+    document.querySelectorAll(".status-dd-menu.open").forEach((m) => m.classList.remove("open"));
+    if (!wasOpen) menu.classList.add("open");
+  }
+
+  // Global click handler to close all popups & dropdowns
+  document.addEventListener("click", () => {
+    document.querySelectorAll(".status-dd-menu.open").forEach((m) => m.classList.remove("open"));
+    document.querySelectorAll(".dropdown-menu.open").forEach((d) => d.classList.remove("open"));
+    document.querySelectorAll(".detail-panel.open").forEach((p) => p.classList.remove("open"));
+  });
+
+  function setFilter(v, el) {
+    activeFilter = v;
+    document.querySelectorAll(".sd-item").forEach((i) => {
+      i.classList.remove("active");
+      const c = i.querySelector(".sd-check");
+      if (c) c.remove();
+    });
+    el.classList.add("active");
+    const chk = document.createElement("i");
+    chk.setAttribute("data-lucide", "check-circle");
+    chk.className = "sd-check";
+    el.appendChild(chk);
+    const labels = { "": "Status", true: "Enabled", false: "Paused" };
+    document.getElementById("statusLabel").textContent = labels[v] || "Status";
+    const btn = document.getElementById("statusBtn");
+    btn.classList.toggle("active-filter", v !== "");
+    document.getElementById("statusMenu").classList.remove("open");
+    if (window.lucide) lucide.createIcons();
+    loadConns();
+  }
+
+  /* ── Load ────────────────────────────────────────────────────── */
+  async function loadRefs() {
+    try {
+      const [sR, dR] = await Promise.all([
+        fetch(`/api/projects/${projectId}/sources?per_page=500`, { credentials: "include" }),
+        fetch(`/api/projects/${projectId}/destinations?per_page=500`, { credentials: "include" }),
+      ]);
+      const sD = await sR.json(),
+        dD = await dR.json();
+      
+      const newSourcesMap = {}, newDestsMap = {};
+      (sD.items || []).forEach((s) => (newSourcesMap[s.id] = s.source_name));
+      (dD.items || []).forEach((d) => (newDestsMap[d.id] = d.destination_name));
+      
+      sourcesMap = newSourcesMap;
+      destsMap = newDestsMap;
+
+      document.getElementById("c_source").innerHTML =
+        '<option value="">Select source…</option>' +
+        (sD.items || []).map((s) => `<option value="${s.id}">${esc(s.source_name)}</option>`).join("");
+      document.getElementById("c_dest").innerHTML =
+        '<option value="">Select destination…</option>' +
+        (dD.items || []).map((d) => `<option value="${d.id}">${esc(d.destination_name)}</option>`).join("");
+    } catch (err) {
+      console.error("Failed to load refs:", err);
+    }
+  }
+
+  async function loadConns() {
+    let url = `${API}?page=1&per_page=500`;
+    if (activeFilter === "true" || activeFilter === "false") url += `&is_active=${activeFilter}`;
+    const res = await fetch(url, { credentials: "include" });
+    const data = await res.json();
+    allConns = data.items || [];
+    renderGroups();
+  }
+
+  /* ── Render ──────────────────────────────────────────────────── */
+  function renderGroups() {
+    const wrap = document.getElementById("connGroups");
+    const q = document.getElementById("searchInput").value.trim().toLowerCase();
+
+    let items = allConns;
+    if (q) {
+      items = items.filter(
+        (c) =>
+          (c.connection_name || "").toLowerCase().includes(q) ||
+          (sourcesMap[c.source_id] || "").toLowerCase().includes(q) ||
+          (destsMap[c.destination_id] || "").toLowerCase().includes(q)
+      );
+    }
+
+    if (!items.length) {
+      wrap.innerHTML = '<div class="empty-box"><p>No connections found.</p></div>';
+      return;
+    }
+
+    // Group by source
+    const groups = {}, order = [];
+    items.forEach((c) => {
+      if (!groups[c.source_id]) {
+        groups[c.source_id] = [];
+        order.push(c.source_id);
+      }
+      groups[c.source_id].push(c);
+    });
+
+    let html = "";
+    for (const srcId of order) {
+      const conns = groups[srcId];
+      const srcName = sourcesMap[srcId] || `Source #${srcId}`;
+      const n = conns.length;
+
+      html += `<div class="source-group">`;
+
+      conns.forEach((c, i) => {
+        const destName = destsMap[c.destination_id] || `Dst #${c.destination_id}`;
+        const isFirst = i === 0, isLast = i === n - 1, isOnly = n === 1;
+
+        let lines = "";
+        if (isOnly) {
+          lines = `<div class="line-h-full"></div>`;
+        } else if (isFirst) {
+          lines = `<div class="line-h-full"></div><div class="line-v-bottom"></div>`;
+        } else if (isLast) {
+          lines = `<div class="branch-last"></div><div class="line-h-rest"></div>`;
+        } else {
+          lines = `<div class="line-v-full"></div><div class="line-h-mid"></div>`;
+        }
+        
+        const pillHTML = c.connection_name ? `<div class="conn-name-pill">${esc(c.connection_name)}</div>` : "";
+
+        const branchHTML = `
+          ${lines}
+          ${pillHTML}
+          <div class="branch-end-wrapper">
+            <div class="rule-box" title="Rules applied">
+              <i data-lucide="rotate-ccw"></i>
+            </div>
+            <div class="arrow-icon">
+              <i data-lucide="chevron-right"></i>
+            </div>
+          </div>
+        `;
+
+        html += `
+        <div class="flow-row" id="row-${c.id}" onclick="togglePanel(${c.id},event)">
+          <div class="cell-src">
+            ${
+              isFirst
+                ? `
+              <div class="src-card">
+                <i data-lucide="webhook" class="ico"></i>
+                <span style="flex:1;overflow:hidden;text-overflow:ellipsis;">${esc(srcName)}</span>
+              </div>
+              <button class="add-btn" title="New connection from this source" onclick="event.stopPropagation();openDrawer(${srcId})">
+                <i data-lucide="plus"></i>
+              </button>
+            `
+                : ""
+            }
+          </div>
+
+          <div class="cell-branch">${branchHTML}</div>
+
+          <div class="cell-dest">
+            <div class="dest-card">
+              <i data-lucide="globe" class="ico"></i>
+              <span style="flex:1;overflow:hidden;text-overflow:ellipsis;">${esc(destName)}</span>
+            </div>
+          </div>
+
+          <div class="cell-nodata">NO DATA</div>
+
+          <div class="cell-expand">
+            <button class="expand-btn" title="Open details" onclick="event.stopPropagation();navTo(${c.id})">
+              <i data-lucide="maximize-2"></i>
+            </button>
+          </div>
+          
+          <div class="detail-panel" id="panel-${c.id}" onclick="event.stopPropagation()"></div>
+        </div>`;
+      });
+
+      html += `</div>`;
+    }
+
+    wrap.innerHTML = html;
+    if (window.lucide) lucide.createIcons();
+  }
+
+  /* ── Detail panel ────────────────────────────────────────────── */
+  async function togglePanel(id, e) {
+    if (e) e.stopPropagation();
+    const panel = document.getElementById(`panel-${id}`);
+    const isOpen = panel.classList.contains("open");
+    
+    // Close others
+    document.querySelectorAll(".detail-panel.open").forEach((p) => p.classList.remove("open"));
+    document.querySelectorAll(".dropdown-menu.open").forEach((d) => d.classList.remove("open"));
+    
+    if (isOpen) return;
+    
+    panel.classList.add("open");
+    panel.innerHTML = `<div class="panel-inner" style="color:var(--t3);font-size:12px;">Loading…</div>`;
+
+    try {
+      const res = await fetch(`${API}/${id}`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed");
+      const c = await res.json();
+      connCache[id] = c;
+      const rules = c.rules || {};
+      const RULES = [
+        { key: "deduplicate", icon: "copy-x", label: "Deduplicate" },
+        { key: "filter", icon: "filter", label: "Filter" },
+        { key: "delay", icon: "clock", label: "Delay" },
+        { key: "retry", icon: "refresh-cw", label: "Retry" },
+      ];
+
+      panel.innerHTML = `
+      <div class="panel-inner">
+        <div class="panel-header-row">
+          <span class="panel-badge ${c.is_active ? "active" : "paused"}">
+            <i data-lucide="${c.is_active ? "circle-check" : "circle-pause"}"></i>
+            ${c.is_active ? "Active" : "Paused"}
+          </span>
+          <div class="panel-btns">
+            <button class="panel-open-btn" onclick="navTo(${id})">
+              <i data-lucide="arrow-up-right"></i> Open
+            </button>
+            <div style="position:relative;">
+              <button class="panel-more-btn" onclick="toggleDD(${id},event)">
+                <i data-lucide="more-horizontal"></i>
+              </button>
+              <div class="dropdown-menu" id="dd-${id}">
+                <div class="dd-item" onclick="doToggle(${id})">
+                  <i data-lucide="${c.is_active ? "pause" : "play"}"></i>
+                  ${c.is_active ? "Pause" : "Resume"} connection
+                </div>
+                <div class="dd-item danger" onclick="doDelete(${id})">
+                  <i data-lucide="trash-2"></i> Delete connection
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="panel-field-label">Connection name</div>
+          <div class="panel-field-val">${esc(c.connection_name)}</div>
+        </div>
+
+        <div>
+          <div class="panel-field-label">Connection rules</div>
+          <div class="rules-list">
+            ${RULES.map((r, idx) => {
+  const rd = rules[r.key] || {};
+  let configHTML = "";
+
+  if (r.key === "deduplicate") {
+    configHTML = `
+      <div class="rule-config ${rd.enabled ? "open" : ""}" id="cfg-${id}-deduplicate">
+        <div>
+          <label>Match type</label>
+          <select id="dedup-match-${id}" onchange="event.stopPropagation()">
+            <option value="all_event_data" ${rd.match_type === "all_event_data" || !rd.match_type ? "selected" : ""}>All event data</option>
+            <option value="specific_fields" ${rd.match_type === "specific_fields" ? "selected" : ""}>Specific fields</option>
+            <option value="exclude_fields" ${rd.match_type === "exclude_fields" ? "selected" : ""}>Exclude fields</option>
+          </select>
+        </div>
+        <div class="rule-config-row">
+          <div>
+            <label>Window</label>
+            <input type="number" id="dedup-win-${id}" min="1" value="${rd.window_value || 1}" onclick="event.stopPropagation()">
+          </div>
+          <div>
+            <label>Unit</label>
+            <select id="dedup-unit-${id}" onchange="event.stopPropagation()">
+              <option value="seconds" ${rd.window_unit === "seconds" ? "selected" : ""}>Seconds</option>
+              <option value="minutes" ${rd.window_unit === "minutes" || !rd.window_unit ? "selected" : ""}>Minutes</option>
+              <option value="hours" ${rd.window_unit === "hours" ? "selected" : ""}>Hours</option>
+            </select>
+          </div>
+        </div>
+        <button class="rule-save-btn" onclick="event.stopPropagation();saveRuleConfig(${id},'deduplicate')">Save</button>
+      </div>`;
+  }
+
+  if (r.key === "filter") {
+    const bodyRules = JSON.stringify((rd.json_rules || {}).body || {}, null, 2);
+    const headerRules = JSON.stringify((rd.json_rules || {}).headers || {}, null, 2);
+    const queryRules = JSON.stringify((rd.json_rules || {}).query || {}, null, 2);
+    const pathRules = JSON.stringify((rd.json_rules || {}).path || {}, null, 2);
+    configHTML = `
+      <div class="rule-config ${rd.enabled ? "open" : ""}" id="cfg-${id}-filter" style="padding:0; flex-direction:column;">
+        <div class="filter-tabs">
+          <div class="filter-tab active" onclick="switchFilterTab(event, ${id}, 'body')">Body</div>
+          <div class="filter-tab" onclick="switchFilterTab(event, ${id}, 'headers')">Headers</div>
+          <div class="filter-tab" onclick="switchFilterTab(event, ${id}, 'query')">Query</div>
+          <div class="filter-tab" onclick="switchFilterTab(event, ${id}, 'path')">Path</div>
+        </div>
+        <div style="padding: 0 10px 10px 10px; width: 100%; box-sizing: border-box;">
+          <div id="filter-body-container-${id}" class="filter-container">
+            <textarea id="filter-body-${id}" rows="5"
+              style="width:100%;padding:6px 8px;background:var(--bg-card);border:1px solid var(--border-hard);border-radius:5px;color:var(--t1);font-size:11px;font-family:monospace;box-sizing:border-box;resize:vertical;"
+              onclick="event.stopPropagation()">${bodyRules}</textarea>
+          </div>
+          <div id="filter-headers-container-${id}" class="filter-container" style="display:none;">
+            <textarea id="filter-headers-${id}" rows="5"
+              style="width:100%;padding:6px 8px;background:var(--bg-card);border:1px solid var(--border-hard);border-radius:5px;color:var(--t1);font-size:11px;font-family:monospace;box-sizing:border-box;resize:vertical;"
+              onclick="event.stopPropagation()">${headerRules}</textarea>
+          </div>
+          <div id="filter-query-container-${id}" class="filter-container" style="display:none;">
+            <textarea id="filter-query-${id}" rows="5"
+              style="width:100%;padding:6px 8px;background:var(--bg-card);border:1px solid var(--border-hard);border-radius:5px;color:var(--t1);font-size:11px;font-family:monospace;box-sizing:border-box;resize:vertical;"
+              onclick="event.stopPropagation()">${queryRules}</textarea>
+          </div>
+          <div id="filter-path-container-${id}" class="filter-container" style="display:none;">
+            <textarea id="filter-path-${id}" rows="5"
+              style="width:100%;padding:6px 8px;background:var(--bg-card);border:1px solid var(--border-hard);border-radius:5px;color:var(--t1);font-size:11px;font-family:monospace;box-sizing:border-box;resize:vertical;"
+              onclick="event.stopPropagation()">${pathRules}</textarea>
+          </div>
+          <button class="rule-save-btn" onclick="event.stopPropagation();saveRuleConfig(${id},'filter')" style="margin-top: 8px;">Save</button>
+        </div>
+      </div>`;
+  }
+
+  if (r.key === "delay") {
+    let val = rd.seconds || 0;
+    let unit = "seconds";
+    if (val > 0) {
+      if (val % 86400 === 0) { val = val / 86400; unit = "days"; }
+      else if (val % 3600 === 0) { val = val / 3600; unit = "hours"; }
+      else if (val % 60 === 0) { val = val / 60; unit = "minutes"; }
+    }
+    
+    configHTML = `
+      <div class="rule-config ${rd.enabled ? "open" : ""}" id="cfg-${id}-delay">
+        <div style="display:flex; gap:10px; width: 100%;">
+          <div style="flex:1;">
+            <label>Value</label>
+            <input type="number" id="delay-val-${id}" min="0" value="${val}" onclick="event.stopPropagation()">
+          </div>
+          <div style="flex:1;">
+            <label>Unit</label>
+            <select id="delay-unit-${id}" onclick="event.stopPropagation()">
+              <option value="seconds" ${unit==='seconds'?'selected':''}>Seconds</option>
+              <option value="minutes" ${unit==='minutes'?'selected':''}>Minutes</option>
+              <option value="hours" ${unit==='hours'?'selected':''}>Hours</option>
+              <option value="days" ${unit==='days'?'selected':''}>Days</option>
+            </select>
+          </div>
+        </div>
+        <button class="rule-save-btn" onclick="event.stopPropagation();saveRuleConfig(${id},'delay')">Save</button>
+      </div>`;
+  }
+
+  return `
+    ${idx > 0 ? `<div class="rule-arrow"><i data-lucide="arrow-down"></i></div>` : ""}
+    <div class="rule-row ${rd.enabled ? "on" : ""}" id="ri-${id}-${r.key}">
+      <div class="rule-row-top">
+        <label class="hk-toggle" onclick="event.stopPropagation()">
+          <input type="checkbox" id="rt-${r.key}-${id}"
+            ${rd.enabled ? "checked" : ""}
+            onchange="updateRule(${id},'${r.key}',this)">
+          <div class="hk-track"><div class="hk-thumb"></div></div>
+        </label>
+        <i data-lucide="${r.icon}" class="rule-icon"></i>
+        <span class="rule-name-text">${r.label}</span>
+        ${r.key !== "retry" ? `
+        <button class="rule-info-btn" onclick="event.stopPropagation();toggleRuleConfig(${id},'${r.key}')" title="Configure">
+          <i data-lucide="settings-2"></i>
+        </button>` : `
+        <button class="rule-info-btn" onclick="event.stopPropagation()" title="Retry is automatic">
+          <i data-lucide="info"></i>
+        </button>`}
+      </div>
+      ${configHTML}
+    </div>`;
+}).join("")}
+          </div>
+        </div>
+      </div>`;
+      if (window.lucide) lucide.createIcons();
+    } catch (err) {
+      panel.innerHTML = `<div class="panel-inner" style="color:var(--st-bad);font-size:12px;">${err.message}</div>`;
+    }
+  }
+  function toggleRuleConfig(connId, key) {
+    const cfg = document.getElementById(`cfg-${connId}-${key}`);
+    if (cfg) cfg.classList.toggle("open");
+}
+
+  function switchFilterTab(e, id, tab) {
+    e.stopPropagation();
+    const cfg = document.getElementById(`cfg-${id}-filter`);
+    if (!cfg) return;
+    cfg.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    e.currentTarget.classList.add('active');
+    cfg.querySelectorAll('.filter-container').forEach(c => c.style.display = 'none');
+    const container = document.getElementById(`filter-${tab}-container-${id}`);
+    if (container) container.style.display = 'block';
+  }
+
+async function saveRuleConfig(connId, key) {
+    const cur = connCache[connId]?.rules || {};
+    if (!cur[key]) cur[key] = {};
+
+    if (key === "deduplicate") {
+        cur[key].match_type   = document.getElementById(`dedup-match-${connId}`).value;
+        cur[key].window_value = parseInt(document.getElementById(`dedup-win-${connId}`).value) || 1;
+        cur[key].window_unit  = document.getElementById(`dedup-unit-${connId}`).value;
+    }
+
+    if (key === "filter") {
+        try {
+            const bodyRaw = document.getElementById(`filter-body-${connId}`).value.trim();
+            const headRaw = document.getElementById(`filter-headers-${connId}`).value.trim();
+            const queryRaw = document.getElementById(`filter-query-${connId}`).value.trim();
+            const pathRaw = document.getElementById(`filter-path-${connId}`).value.trim();
+            cur[key].json_rules = {
+              body: bodyRaw ? JSON.parse(bodyRaw) : {},
+              headers: headRaw ? JSON.parse(headRaw) : {},
+              query: queryRaw ? JSON.parse(queryRaw) : {},
+              path: pathRaw ? JSON.parse(pathRaw) : {}
+            };
+        } catch {
+            toast("Invalid JSON in filter rules");
+            return;
+        }
+    }
+
+    if (key === "delay") {
+        let val = parseInt(document.getElementById(`delay-val-${connId}`).value) || 0;
+        let unit = document.getElementById(`delay-unit-${connId}`).value;
+        if (unit === 'days') val *= 86400;
+        else if (unit === 'hours') val *= 3600;
+        else if (unit === 'minutes') val *= 60;
+        cur[key].seconds = val;
+    }
+
+    try {
+        const res = await fetch(`${API}/${connId}`, {
+            method: "PATCH",
+            headers: H,
+            credentials: "include",
+            body: JSON.stringify({ rules: cur }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail);
+        connCache[connId] = data;
+        toast(`${key} config saved`);
+    } catch (e) {
+        toast("Error: " + e.message);
+    }
+}
+  function toggleDD(id, e) {
+    e.stopPropagation();
+    const dd = document.getElementById(`dd-${id}`);
+    document.querySelectorAll(".dropdown-menu.open").forEach((d) => {
+      if (d !== dd) d.classList.remove("open");
+    });
+    dd.classList.toggle("open");
+  }
+
+  function navTo(id) {
+    window.location.href = `/projects/${projectId}/connections/${id}`;
+  }
+
+  /* ── Rule toggle ─────────────────────────────────────────────── */
+  async function updateRule(connId, key, cb) {
+    cb.disabled = true;
+    const isOn = cb.checked;
+    const cur = connCache[connId]?.rules || {};
+    if (!cur[key]) cur[key] = {};
+    cur[key].enabled = isOn;
+    try {
+      const res = await fetch(`${API}/${connId}`, {
+        method: "PATCH",
+        headers: H,
+        credentials: "include",
+        body: JSON.stringify({ rules: cur }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail);
+      connCache[connId] = data;
+      const row = document.getElementById(`ri-${connId}-${key}`);
+      if (row) row.classList.toggle("on", isOn);
+      toast(`${key} rule ${isOn ? "enabled" : "disabled"}`);
+      const cfg = document.getElementById(`cfg-${connId}-${key}`);
+if (cfg) cfg.classList.toggle("open", isOn);
+    } catch (e) {
+      cb.checked = !isOn;
+      toast("Error: " + e.message);
+    } finally {
+      cb.disabled = false;
+    }
+  }
+
+  /* ── Toggle / Delete ─────────────────────────────────────────── */
+  async function doToggle(id) {
+    document.querySelectorAll(".dropdown-menu.open").forEach((d) => d.classList.remove("open"));
+    const c = connCache[id];
+    if (!c) return;
+    const res = await fetch(`${API}/${id}`, {
+      method: "PATCH",
+      headers: H,
+      credentials: "include",
+      body: JSON.stringify({ is_active: !c.is_active }),
+    });
+    if (res.ok) {
+      toast("Connection updated");
+      loadConns();
+    }
+  }
+
+  async function doDelete(id) {
+    document.querySelectorAll(".dropdown-menu.open").forEach((d) => d.classList.remove("open"));
+    if (!confirm("Delete this connection?")) return;
+    const res = await fetch(`${API}/${id}`, {
+      method: "DELETE",
+      credentials: "include",
+    });
+    if (res.ok) {
+      toast("Deleted");
+      loadConns();
+    }
+  }
+
+  /* ── Drawer ──────────────────────────────────────────────────── */
+  function openDrawer(preSourceId) {
+    document.getElementById("createDrawer").classList.add("open");
+    document.getElementById("createErr").style.display = "none";
+    document.getElementById("c_name").value = "";
+    ["r_dedup", "r_filter", "r_delay"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.checked = false;
+    });
+    const rr = document.getElementById("r_retry");
+    if (rr) rr.checked = true;
+    ["dr-dedup", "dr-filter", "dr-delay"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove("on");
+    });
+    const drRetry = document.getElementById("dr-retry");
+    if (drRetry) drRetry.classList.add("on");
+    srcMode("existing", document.querySelector("#createDrawer .d-step:nth-child(1) .mode-tab"));
+    dstMode("existing", document.querySelector("#createDrawer .d-step:nth-child(2) .mode-tab"));
+    loadRefs().then(() => {
+      if (preSourceId) document.getElementById("c_source").value = preSourceId;
+      if (window.lucide) lucide.createIcons();
+    });
+  }
+  function closeDrawer() {
+    document.getElementById("createDrawer").classList.remove("open");
+  }
+
+  function srcMode(mode, btn) {
+    btn.closest(".mode-tabs").querySelectorAll(".mode-tab").forEach((t) => t.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("srcExisting").style.display = mode === "existing" ? "" : "none";
+    document.getElementById("srcNew").style.display = mode === "new" ? "" : "none";
+  }
+  function dstMode(mode, btn) {
+    btn.closest(".mode-tabs").querySelectorAll(".mode-tab").forEach((t) => t.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("dstExisting").style.display = mode === "existing" ? "" : "none";
+    document.getElementById("dstNew").style.display = mode === "new" ? "" : "none";
+  }
+  function toggleDRule(key) {
+    const cb = document.getElementById(`r_${key}`);
+    const row = document.getElementById(`dr-${key}`);
+    if (row) row.classList.toggle("on", cb.checked);
+  }
+
+  async function submitCreate() {
+    const errEl = document.getElementById("createErr");
+    errEl.style.display = "none";
+    const btn = document.getElementById("saveBtn");
+    btn.disabled = true;
+    btn.textContent = "Saving…";
+    try {
+      const isNewSrc = document.getElementById("srcNew").style.display !== "none";
+      const isNewDst = document.getElementById("dstNew").style.display !== "none";
+      let srcId = document.getElementById("c_source").value;
+      let dstId = document.getElementById("c_dest").value;
+
+      if (isNewSrc) {
+        const nm = document.getElementById("c_src_name").value.trim();
+        if (!nm) throw new Error("Source name is required.");
+        const r = await fetch(`/api/projects/${projectId}/sources`, {
+          method: "POST", headers: H, credentials: "include", body: JSON.stringify({ source_name: nm }),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Failed to create source");
+        srcId = d.id;
+      }
+      if (isNewDst) {
+        const nm = document.getElementById("c_dst_name").value.trim();
+        const url = document.getElementById("c_dst_url").value.trim();
+        if (!nm || !url) throw new Error("Destination name and URL are required.");
+        const r = await fetch(`/api/projects/${projectId}/destinations`, {
+          method: "POST", headers: H, credentials: "include",
+          body: JSON.stringify({ destination_name: nm, destination_url: url, auth_type: "none" }),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Failed to create destination");
+        dstId = d.id;
+      }
+
+      if (!srcId || !dstId) throw new Error("Source and destination are required.");
+
+      const name = document.getElementById("c_name").value.trim();
+      const rules = {
+        deduplicate: { enabled: document.getElementById("r_dedup").checked },
+        filter: { enabled: document.getElementById("r_filter").checked },
+        delay: { enabled: document.getElementById("r_delay").checked },
+        retry: { enabled: document.getElementById("r_retry").checked },
+      };
+
+      const res = await fetch(API, {
+        method: "POST",
+        headers: H,
+        credentials: "include",
+        body: JSON.stringify({
+          connection_name: name || `${sourcesMap[srcId] || "Source"} → ${destsMap[dstId] || "Destination"}`,
+          source_id: parseInt(srcId),
+          destination_id: parseInt(dstId),
+          rules,
+        }),
+      });
+      if (!res.ok) throw new Error((await res.json()).detail);
+      closeDrawer();
+      await loadRefs();
+      loadConns();
+      toast("Connection created!");
+    } catch (e) {
+      errEl.textContent = e.message;
+      errEl.style.display = "block";
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i data-lucide="save" style="width:13px;height:13px;margin-right:4px;"></i>Save connection';
+      if (window.lucide) lucide.createIcons();
+    }
+  }
+
+  /* ── Helpers ─────────────────────────────────────────────────── */
+  function esc(s) {
+    if (!s) return "";
+    return String(s).replace(/&/g, "@amp;").replace(/</g, "@lt;").replace(/>/g, "@gt;").replace(/@amp;/g, "&amp;").replace(/@lt;/g, "&lt;").replace(/@gt;/g, "&gt;");
+  }
+  function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    setTimeout(() => (t.style.display = "none"), 3000);
+  }
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    await loadRefs();
+    loadConns();
+  });
+</script>
+{% endblock %}

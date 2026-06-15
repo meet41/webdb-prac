@@ -1,0 +1,967 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- ⚡ Apply saved theme BEFORE any CSS renders to prevent flash -->
+    <script>
+      (function () {
+        var t = localStorage.getItem("nexus-theme") || "dark";
+        document.documentElement.setAttribute("data-theme", t);
+      })();
+    </script>
+    <title>{% block title %}simpHook{% endblock %} — SimpHook</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', path='css/fonts.css') }}" />
+    <script src="{{ url_for('static', path='js/lucide.min.js') }}" defer></script>
+
+    <style>
+      /* ════════════════════════════════════════
+         DESIGN TOKENS
+      ════════════════════════════════════════ */
+      :root {
+        --bg-app:        #050508;
+        --bg-canvas:     #0D0D12;
+        --bg-card:       #14141B;
+        --bg-hover:      #1E1E26;
+        --bg-active:     #22222E;
+
+        --border-soft:   rgba(255,255,255,0.04);
+        --border-hard:   rgba(255,255,255,0.08);
+        --border-glow:   rgba(208,255,20,0.15);
+
+        --t1: #FFFFFF;
+        --t2: #A1A1AA;
+        --t3: #71717A;
+
+        --accent-main:   #D0FF14;
+        --accent-glow:   rgba(208,255,20,0.25);
+        --accent-subtle: rgba(208,255,20,0.07);
+        --accent-text:   #000000;
+
+        --accent-sec:    #9D4EDD;
+        --sec-glow:      rgba(157,78,221,0.25);
+
+        --accent-cyan:   #00E5FF;
+        --cyan-glow:     rgba(0,229,255,0.15);
+
+        --st-ok:         #10B981;
+        --st-ok-bg:      rgba(16,185,129,0.10);
+        --st-bad:        #F43F5E;
+        --st-bad-bg:     rgba(244,63,94,0.10);
+        --st-warn:       #FFAB00;
+
+        --glass-border:  rgba(255,255,255,0.07);
+
+        --shadow-canvas: 0 0 60px rgba(0,0,0,0.8), -20px 0 40px rgba(0,0,0,0.4);
+        --shadow-card:   0 8px 24px rgba(0,0,0,0.25);
+        --shadow-glow:   0 0 40px rgba(208,255,20,0.12);
+
+        --nav-w:          260px;
+        --canvas-radius:  24px;
+        --trans-spring:   500ms cubic-bezier(0.16,1,0.3,1);
+        --trans-fast:     200ms cubic-bezier(0.4,0,0.2,1);
+
+        --font-ui:   'Manrope', sans-serif;
+        --font-code: 'IBM Plex Mono', monospace;
+      }
+
+      [data-theme="light"] {
+        --bg-app:        #F1F5F9;
+        --bg-canvas:     #FFFFFF;
+        --bg-card:       #F8FAFC;
+        --bg-hover:      #E2E8F0;
+        --bg-active:     #D9E2EE;
+        --border-soft:   rgba(15,23,42,0.06);
+        --border-hard:   rgba(15,23,42,0.12);
+        --border-glow:   rgba(79,70,229,0.15);
+        --t1: #0F172A;
+        --t2: #475569;
+        --t3: #94A3B8;
+        --accent-main:   #4F46E5;
+        --accent-glow:   rgba(79,70,229,0.20);
+        --accent-subtle: rgba(79,70,229,0.06);
+        --accent-text:   #FFFFFF;
+        --accent-sec:    #06B6D4;
+        --sec-glow:      rgba(6,182,212,0.20);
+        --accent-cyan:   #0284C7;
+        --cyan-glow:     rgba(2,132,199,0.12);
+        --glass-border:  rgba(0,0,0,0.07);
+        --shadow-canvas: -10px 0 40px rgba(15,23,42,0.04);
+        --shadow-card:   0 4px 12px rgba(15,23,42,0.06);
+        --shadow-glow:   0 0 40px rgba(79,70,229,0.08);
+      }
+
+      *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+      html { font-size: 14px; }
+
+      body {
+        font-family: var(--font-ui);
+        background: var(--bg-app);
+        color: var(--t2);
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        -webkit-font-smoothing: antialiased;
+        background-image:
+          radial-gradient(circle at 5% 50%, var(--sec-glow) 0%, transparent 40%),
+          radial-gradient(circle at 95% 10%, var(--accent-glow) 0%, transparent 30%);
+        background-attachment: fixed;
+      }
+
+      a { text-decoration: none; color: inherit; }
+      button { background: none; border: none; cursor: pointer; font-family: inherit; color: inherit; outline: none; }
+
+      ::-webkit-scrollbar { width: 4px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: var(--border-hard); border-radius: 10px; }
+
+      .app-shell { display: flex; width: 100%; height: 100%; }
+
+      /* ════════════════════════════════════════
+         SIDEBAR
+      ════════════════════════════════════════ */
+      .sidebar {
+        width: var(--nav-w);
+        display: flex; flex-direction: column;
+        padding: 24px 14px;
+        z-index: 1; flex-shrink: 0;
+        overflow-y: auto;
+      }
+
+      /* Brand */
+      .brand {
+        display: flex; align-items: center; gap: 12px;
+        margin-bottom: 28px; padding: 0 6px;
+      }
+      .brand-icon {
+        width: 36px; height: 36px; border-radius: 10px;
+        background: linear-gradient(135deg, var(--accent-main), var(--accent-sec));
+        display: flex; align-items: center; justify-content: center;
+        color: #000; box-shadow: 0 4px 24px var(--accent-glow); flex-shrink: 0;
+      }
+      .brand-icon svg { width: 20px; height: 20px; stroke-width: 2.5; }
+      .brand-name { font-size: 20px; font-weight: 800; color: var(--t1); letter-spacing: -0.05em; }
+      .brand-badge {
+        margin-left: auto;
+        font-size: 9px; font-weight: 700; letter-spacing: 0.08em;
+        padding: 2px 7px; border-radius: 5px;
+        background: var(--accent-subtle); color: var(--accent-main);
+        border: 1px solid var(--border-glow);
+        text-transform: uppercase;
+      }
+
+      /* ── Project selector ── */
+      .project-selector-wrap { margin-bottom: 6px; }
+      .project-selector-btn {
+        display: flex; align-items: center; gap: 10px;
+        width: 100%; padding: 10px 12px; border-radius: 12px;
+        background: var(--bg-card); border: 1px solid var(--border-hard);
+        color: var(--t2); font-size: 13px; font-weight: 600;
+        cursor: pointer; transition: var(--trans-fast); text-align: left;
+      }
+      .project-selector-btn:hover { border-color: var(--accent-main); color: var(--t1); }
+      .project-selector-btn.has-project { color: var(--t1); border-color: var(--border-glow); background: var(--bg-active); }
+      .ps-icon {
+        width: 28px; height: 28px; border-radius: 8px;
+        background: var(--accent-subtle); border: 1px solid var(--border-glow);
+        display: flex; align-items: center; justify-content: center;
+        color: var(--accent-main); flex-shrink: 0;
+      }
+      .ps-icon svg { width: 14px; height: 14px; }
+      .ps-label { flex: 1; overflow: hidden; }
+      .ps-title { font-size: 10px; color: var(--t3); font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; display: block; }
+      .ps-name  { font-size: 13px; color: var(--t1); font-weight: 700; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ps-chevron { width: 14px; height: 14px; color: var(--t3); flex-shrink: 0; }
+
+      /* Project dropdown */
+      .project-dropdown {
+        background: var(--bg-card); border: 1px solid var(--border-hard);
+        border-radius: 12px; margin-top: 4px; overflow: hidden;
+        display: none; box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+        position: relative; z-index: 200;
+      }
+      .project-dropdown.open { display: block; }
+      .project-dropdown-item {
+        display: flex; align-items: center; gap: 10px;
+        padding: 10px 14px; cursor: pointer; transition: var(--trans-fast);
+        font-size: 13px; font-weight: 600; color: var(--t2);
+      }
+      .project-dropdown-item:hover { background: var(--bg-hover); color: var(--t1); }
+      .project-dropdown-item.selected { color: var(--accent-main); }
+      .project-dropdown-item svg { width: 14px; height: 14px; flex-shrink: 0; }
+      .project-dropdown-empty { padding: 12px 14px; font-size: 12px; color: var(--t3); text-align: center; }
+
+      /* ── Nav structure ── */
+      .nav-group { margin-bottom: 4px; }
+
+      .nav-label,
+      .nav-section-label {
+        font-size: 10px; font-weight: 700; color: var(--t3);
+        text-transform: uppercase; letter-spacing: 0.18em;
+        padding: 10px 10px 5px;
+        display: flex; align-items: center; gap: 6px;
+      }
+      .nav-section-label::after {
+        content: '';
+        flex: 1; height: 1px;
+        background: var(--border-soft);
+      }
+
+      .nav-item {
+        display: flex; align-items: center; gap: 12px;
+        padding: 10px 12px; border-radius: 10px;
+        color: var(--t2); font-weight: 600; font-size: 13px;
+        transition: var(--trans-fast); position: relative; overflow: hidden;
+        margin-bottom: 2px; text-decoration: none;
+      }
+      .nav-item:hover { color: var(--t1); background: var(--bg-hover); }
+      .nav-item.active {
+        color: var(--t1);
+        background: var(--bg-active);
+        font-weight: 700;
+      }
+      .nav-item.active::before {
+        content: '';
+        position: absolute; left: 0; top: 20%; bottom: 20%;
+        width: 3px; border-radius: 0 3px 3px 0;
+        background: var(--accent-main);
+      }
+      .nav-item.active svg { opacity: 1; color: var(--accent-main); }
+      .nav-item svg { width: 16px; height: 16px; opacity: 0.6; transition: var(--trans-fast); flex-shrink: 0; }
+      .nav-item:hover svg { opacity: 1; }
+
+      /* nav badge */
+      .nav-badge {
+        margin-left: auto;
+        font-size: 10px; font-weight: 700;
+        padding: 1px 7px; border-radius: 10px;
+        background: var(--bg-hover); color: var(--t3);
+      }
+      .nav-item.active .nav-badge { background: var(--accent-subtle); color: var(--accent-main); }
+
+      /* disabled nav item */
+      .nav-item.disabled { opacity: 0.35; pointer-events: none; cursor: default; }
+
+      /* project-scoped nav */
+      #projectScopedNav { display: none; }
+      #projectScopedNav.visible { display: block; }
+
+      /* no-project hint */
+      .no-project-hint {
+        margin: 4px 0 0; padding: 10px 12px;
+        background: var(--bg-card); border: 1px dashed var(--border-hard);
+        border-radius: 10px; font-size: 11px; color: var(--t3);
+        line-height: 1.55; display: none;
+      }
+      #projectScopedNav:not(.visible) + .no-project-hint { display: block; }
+
+      /* Events sub-nav */
+      #eventsSubNav { padding-left: 20px; }
+      .nav-item.sub-item { font-size: 12px; padding: 7px 12px; font-weight: 500; }
+      .nav-item.sub-item .status-dot {
+        width: 6px; height: 6px; border-radius: 50%;
+        flex-shrink: 0; display: inline-block;
+      }
+      .nav-chevron {
+        margin-left: auto; width: 13px; height: 13px;
+        opacity: 0.5; transition: transform 0.2s; flex-shrink: 0;
+      }
+
+      /* Sidebar footer */
+      .sidebar-footer { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border-soft); }
+      .nav-item.danger { color: var(--st-bad) !important; }
+      .nav-item.danger svg { color: var(--st-bad) !important; opacity: 1 !important; }
+      .nav-item.danger:hover { background: var(--st-bad-bg); }
+
+      .workspace-chip {
+        display: flex; align-items: center; gap: 10px;
+        padding: 10px 12px; border-radius: 10px;
+        border: 1px solid var(--border-soft); background: var(--bg-card);
+        margin-bottom: 4px; transition: var(--trans-fast);
+      }
+      .workspace-chip:hover { border-color: var(--border-hard); background: var(--bg-hover); }
+      .ws-avatar {
+        width: 32px; height: 32px; border-radius: 8px;
+        background: var(--accent-subtle); border: 1px solid var(--border-glow);
+        color: var(--accent-main); display: flex; align-items: center;
+        justify-content: center; font-weight: 800; font-size: 13px; flex-shrink: 0;
+      }
+      .ws-info { flex: 1; overflow: hidden; }
+      .ws-name { display: block; font-size: 13px; font-weight: 700; color: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ws-role { display: block; font-size: 10px; color: var(--t3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 1px; }
+
+      /* ════════════════════════════════════════
+         STUDIO CANVAS
+      ════════════════════════════════════════ */
+      .studio-canvas {
+        flex: 1; margin: 16px 16px 16px 0;
+        background: var(--bg-canvas); border-radius: var(--canvas-radius);
+        box-shadow: var(--shadow-canvas); border: 1px solid var(--border-soft);
+        display: flex; flex-direction: column; overflow: hidden;
+        position: relative; z-index: 10;
+      }
+
+      .topbar {
+        display: flex; align-items: center; justify-content: space-between;
+        height: 68px; padding: 0 32px; border-bottom: 1px solid var(--border-soft);
+        flex-shrink: 0; z-index: 20;
+        background: rgba(13,13,18,0.7);
+        backdrop-filter: blur(10px);
+      }
+      [data-theme="light"] .topbar { background: rgba(255,255,255,0.75); }
+
+      .breadcrumbs {
+        display: flex; align-items: center; gap: 10px;
+        font-weight: 600; color: var(--t2); font-size: 13px;
+      }
+      .breadcrumbs svg { width: 14px; height: 14px; color: var(--t3); }
+      .breadcrumbs .bc-org {
+        display: flex; align-items: center; gap: 6px;
+        color: var(--t3); transition: color var(--trans-fast);
+      }
+      .breadcrumbs .bc-org:hover { color: var(--t2); }
+      .breadcrumbs span.current { color: var(--t1); font-weight: 700; font-size: 15px; }
+
+      .topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+      .icon-btn {
+        width: 40px; height: 40px; border-radius: 10px;
+        display: flex; align-items: center; justify-content: center;
+        color: var(--t2); border: 1px solid var(--border-soft); background: var(--bg-card);
+        transition: var(--trans-fast); cursor: pointer;
+      }
+      .icon-btn:hover { background: var(--bg-hover); color: var(--t1); border-color: var(--border-hard); }
+      .icon-btn svg { width: 18px; height: 18px; }
+
+      /* Notification badge */
+      .notif-wrap { position: relative; }
+      .notif-badge {
+        position: absolute; top: 6px; right: 6px;
+        min-width: 16px; height: 16px; padding: 0 4px;
+        border-radius: 99px; background: var(--st-bad); color: #fff;
+        font-size: 10px; font-weight: 800; line-height: 16px;
+        text-align: center; display: none; pointer-events: none;
+        border: 2px solid var(--bg-canvas);
+      }
+
+      /* Notification popover */
+      .notif-popover {
+        position: absolute; top: calc(100% + 10px); right: 0;
+        width: 230px; background: var(--bg-card);
+        border: 1px solid var(--border-hard); border-radius: 12px;
+        padding: 16px; box-shadow: var(--shadow-card);
+        display: none; z-index: 100; text-align: center;
+      }
+      .notif-popover.open { display: block; }
+      .notif-popover-icon { color: var(--t3); margin-bottom: 8px; }
+      .notif-popover-icon svg { width: 22px; height: 22px; }
+      .notif-popover-text { font-size: 12px; font-weight: 600; color: var(--t2); }
+      .notif-popover-sub  { font-size: 11px; color: var(--t3); margin-top: 3px; }
+
+      .content-scroll { flex: 1; overflow-y: auto; padding: 32px; }
+
+      /* ════════════════════════════════════════
+         TOAST
+      ════════════════════════════════════════ */
+      .toast {
+        position: fixed; bottom: 32px; right: 32px; padding: 14px 20px;
+        border-radius: 10px; font-size: 13px; font-weight: 600;
+        display: flex; align-items: center; gap: 10px; z-index: 9999;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        animation: slideUp 0.3s ease, fadeOut 0.4s ease 3s forwards; pointer-events: none;
+      }
+      .toast.ok  { background: var(--st-ok-bg);  color: var(--st-ok);  border: 1px solid rgba(16,185,129,0.3); }
+      .toast.err { background: var(--st-bad-bg); color: var(--st-bad); border: 1px solid rgba(244,63,94,0.3); }
+      @keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; pointer-events: none; } }
+
+      /* ════════════════════════════════════════
+         SHARED COMPONENTS
+      ════════════════════════════════════════ */
+      .page-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 32px; }
+      .page-title  { font-size: 28px; font-weight: 800; color: var(--t1); letter-spacing: -0.04em; line-height: 1.1; }
+      .page-subtitle { font-size: 14px; color: var(--t3); font-weight: 500; margin-top: 8px; }
+
+      .panel {
+        background: var(--bg-card); border: 1px solid var(--border-soft);
+        border-radius: 20px; overflow: hidden; display: flex; flex-direction: column;
+        box-shadow: var(--shadow-card); margin: 0 auto;
+      }
+      .panel-header {
+        padding: 20px 24px; border-bottom: 1px solid var(--border-soft);
+        display: flex; justify-content: space-between; align-items: center;
+      }
+      .panel-title { font-size: 15px; font-weight: 800; color: var(--t1); display: flex; align-items: center; gap: 10px; }
+
+      .glass-panel {
+        background: var(--bg-card);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px; padding: 24px; overflow: hidden;
+      }
+
+      .form-group { margin-bottom: 20px; }
+      .form-label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--t2); }
+      .form-input {
+        width: 100%; height: 44px; background: var(--bg-canvas);
+        border: 1px solid var(--border-soft); border-radius: 10px;
+        padding: 0 14px; color: var(--t1); font-family: var(--font-ui); font-size: 13px;
+        transition: var(--trans-fast);
+      }
+      .form-input:focus { border-color: var(--accent-main); outline: none; box-shadow: 0 0 0 3px var(--accent-glow); }
+      .form-input::placeholder { color: var(--t3); }
+
+      /* Field shorthand (from v2) */
+      .form-grid { display: flex; flex-direction: column; gap: 14px; }
+      .field { display: flex; flex-direction: column; gap: 5px; }
+      .field label { font-size: 12px; font-weight: 600; color: var(--t2); }
+      .field input, .field select {
+        height: 38px; border-radius: 9px; padding: 0 12px;
+        background: var(--bg-hover); border: 1px solid var(--glass-border);
+        color: var(--t1); font-size: 13px; font-family: var(--font-ui);
+        transition: var(--trans-fast);
+      }
+      .field input:focus, .field select:focus {
+        outline: none; border-color: var(--accent-cyan);
+        box-shadow: 0 0 0 3px var(--cyan-glow);
+      }
+
+      /* Buttons */
+      .btn {
+        display: inline-flex; align-items: center; gap: 8px;
+        height: 40px; padding: 0 20px; border-radius: 10px;
+        font-weight: 700; font-size: 13px;
+        transition: var(--trans-fast); cursor: pointer; border: none; text-decoration: none;
+      }
+      .btn svg { width: 16px; height: 16px; }
+      .btn-primary   { background: var(--accent-main); color: var(--accent-text); box-shadow: 0 4px 16px var(--accent-glow); }
+      .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px var(--accent-glow); }
+      .btn-secondary { background: var(--bg-hover); color: var(--t1); border: 1px solid var(--border-hard); }
+      .btn-secondary:hover { background: var(--bg-active); border-color: var(--t3); }
+      .btn-glow {
+        display: inline-flex; align-items: center; gap: 7px;
+        height: 38px; padding: 0 18px; border-radius: 9px;
+        background: var(--accent-cyan); color: #000;
+        font-size: 13px; font-weight: 700; border: none; cursor: pointer;
+        font-family: var(--font-ui); transition: var(--trans-fast);
+      }
+      .btn-glow svg { width: 15px; height: 15px; }
+      .btn-glow:hover { opacity: 0.88; transform: translateY(-1px); }
+      .btn-cancel {
+        display: inline-flex; align-items: center;
+        height: 38px; padding: 0 18px; border-radius: 9px;
+        background: var(--bg-hover); color: var(--t2);
+        font-size: 13px; font-weight: 600; font-family: var(--font-ui);
+        border: 1px solid var(--glass-border); cursor: pointer; transition: var(--trans-fast);
+      }
+      .btn-cancel:hover { color: var(--t1); border-color: var(--t3); }
+
+      /* Empty state */
+      .empty-state {
+        display: flex; flex-direction: column; align-items: center;
+        justify-content: center; padding: 56px 20px; text-align: center;
+      }
+      .empty-state h3 { font-size: 15px; font-weight: 700; color: var(--t1); margin: 10px 0 5px; }
+      .empty-state p  { font-size: 13px; color: var(--t3); }
+      .empty-icon { width: 44px; height: 44px; color: var(--t3); margin-bottom: 4px; }
+      .empty-icon svg { width: 44px; height: 44px; }
+
+      /* Modal */
+      .modal-overlay {
+        display: none; position: fixed; inset: 0;
+        background: rgba(0,0,0,0.65); backdrop-filter: blur(6px);
+        z-index: 1000; align-items: center; justify-content: center;
+      }
+      .modal-overlay.open { display: flex; }
+      .modal {
+        background: var(--bg-card); border: 1px solid var(--glass-border);
+        border-radius: 16px; padding: 28px; width: 100%; max-width: 500px;
+        box-shadow: 0 24px 56px rgba(0,0,0,0.45); position: relative;
+      }
+      .modal-title { font-size: 17px; font-weight: 700; color: var(--t1); margin-bottom: 4px; }
+      .modal-sub   { font-size: 13px; color: var(--t3); margin-bottom: 18px; }
+      .modal-close {
+        position: absolute; top: 14px; right: 14px;
+        width: 28px; height: 28px; border-radius: 7px;
+        background: var(--bg-hover); border: 1px solid var(--glass-border);
+        color: var(--t2); cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        transition: var(--trans-fast);
+      }
+      .modal-close:hover { color: var(--t1); }
+      .modal-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 24px; }
+
+      /* Animate */
+      .animate-up { animation: fadeUp 0.35s ease both; }
+      @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(10px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+
+      {% block extra_css %}{% endblock %}
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+
+      <!-- ══════════════════════════════════════
+           SIDEBAR
+      ══════════════════════════════════════ -->
+      <aside class="sidebar">
+
+        <!-- Brand -->
+        <div class="brand">
+          <div class="brand-icon"><i data-lucide="webhook"></i></div>
+          <div class="brand-name">SimpHook</div>
+          <!-- <span class="brand-badge">Beta</span> -->
+        </div>
+
+        
+        <!-- Zone 1: Project Selector -->
+        {% if role != 'PENDING' and role != 'NO_ORG' and role != 'ORG_DELETED' %}
+        <div class="project-selector-wrap">
+          <button
+            class="project-selector-btn"
+            id="projectSelectorBtn"
+            onclick="toggleProjectDropdown()"
+          >
+            <div class="ps-icon"><i data-lucide="folder"></i></div>
+            <div class="ps-label">
+              <span class="ps-title">Project</span>
+              <span class="ps-name" id="psName">Select a project</span>
+            </div>
+            <i data-lucide="chevrons-up-down" class="ps-chevron"></i>
+          </button>
+          <div class="project-dropdown" id="projectDropdown">
+            <div id="projectDropdownList">
+              <div class="project-dropdown-empty">Loading projects…</div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Zone 3: Org-level nav (always visible) -->
+        {% if role != 'NO_ORG' and role != 'ORG_DELETED' %}
+        <div class="nav-group" style="margin-top: 14px">
+          <div class="nav-section-label">Organization</div>
+          <a href="#" id="orgDashboardLink" class="nav-item {% block nav_dashboard %}{% endblock %}">
+            <i data-lucide="layout-dashboard"></i> Dashboard
+          </a>
+          {% if role != 'PENDING' %}
+          <a href="#" id="orgProjectsLink" class="nav-item {% block nav_projects %}{% endblock %}">
+            <i data-lucide="folder"></i> Projects
+          </a>
+          {% endif %}
+        </div>
+        {% else %}
+        <div class="nav-group" style="margin-top: 14px">
+          <div class="nav-section-label">Navigation</div>
+          <a href="/api/dashboard" class="nav-item active">
+            <i data-lucide="layout-dashboard"></i> Dashboard
+          </a>
+        </div>
+        {% endif %}
+        
+        <!-- Zone 2: Project-scoped nav (hidden until project selected) -->
+        {% if role != 'PENDING' and role != 'NO_ORG' and role != 'ORG_DELETED' %}
+        <div id="projectScopedNav">
+          <div class="nav-group" style="margin-top: 14px">
+
+            <div class="nav-section-label">Routing</div>
+            <a href="#" id="nav-connections" class="nav-item {% block nav_connections %}{% endblock %}">
+              <i data-lucide="git-merge"></i> Connections
+            </a>
+            <a href="#" id="nav-sources" class="nav-item {% block nav_sources %}{% endblock %}">
+              <i data-lucide="arrow-down-to-line"></i> Sources
+            </a>
+            <a href="#" id="nav-destinations" class="nav-item {% block nav_destinations %}{% endblock %}">
+              <i data-lucide="arrow-up-from-line"></i> Destinations
+            </a>
+
+            <div class="nav-section-label" style="margin-top: 4px">Monitoring</div>
+            <a href="#" id="nav-request" class="nav-item {% block nav_request %}{% endblock %}">
+            <i data-lucide="git-pull-request"></i> Requests
+            </a>
+            <a href="#" id="nav-project-dashboard" class="nav-item {% block nav_project_dashboard %}{% endblock %}">
+              <i data-lucide="bar-chart-3"></i> Dashboard &amp; Analytics
+            </a>
+
+            <!-- Events (collapsible) -->
+            <a href="#" id="nav-events" class="nav-item {% block nav_events %}{% endblock %}" onclick="toggleEventsNav(event)">
+              <i data-lucide="zap"></i> Events
+              <i data-lucide="chevron-right" class="nav-chevron" id="eventsChevron"></i>
+            </a>
+            <div id="eventsSubNav" style="display:none">
+              <a href="#" id="nav-events-all"            class="nav-item sub-item">All Events</a>
+              <a href="#" id="nav-events-failed"         class="nav-item sub-item">
+                <span class="status-dot" style="background:var(--st-bad)"></span> Failed
+              </a>
+              <a href="#" id="nav-events-queued"         class="nav-item sub-item">
+                <span class="status-dot" style="background:var(--st-warn)"></span> Pending
+              </a>
+              <a href="#" id="nav-events-delivered"      class="nav-item sub-item">
+                <span class="status-dot" style="background:var(--st-ok)"></span> Successful
+              </a>
+              <a href="#" id="nav-events-filtered"       class="nav-item sub-item">
+                <span class="status-dot" style="background:#F59E0B"></span> Filtered
+              </a>
+            </div>
+
+            <a href="#" id="nav-issues"   class="nav-item {% block nav_issues %}{% endblock %}">
+              <i data-lucide="triangle-alert"></i> Issues
+            </a>
+            <a href="#" id="nav-triggers" class="nav-item {% block nav_triggers %}{% endblock %}">
+              <i data-lucide="bell"></i> Issue Triggers
+            </a>
+
+          </div>
+        </div>
+
+        <!-- Hint shown when no project is selected -->
+        <div class="no-project-hint">
+          <i data-lucide="info" style="width:12px;height:12px;display:inline;vertical-align:middle;margin-right:4px;"></i>
+          Select a project above to access Sources, Destinations &amp; Connections.
+        </div>
+        {% endif %}
+
+        
+
+        <!-- Footer -->
+        <div class="sidebar-footer">
+          {% if role != 'NO_ORG' and role != 'ORG_DELETED' %}
+          <div class="workspace-chip">
+            <div class="ws-avatar" id="navAvatar">
+              {% if org_name %}{{ org_name.split()[:2] | map("first") | join | upper }}{% else %}?{% endif %}
+            </div>
+            <div class="ws-info">
+              <span class="ws-name" id="navWsName">{{ org_name | default('My Org') }}</span>
+              <span class="ws-role">Workspace</span>
+            </div>
+          </div>
+          {% endif %}
+          <a href="#" id="orgSettingsLink" class="nav-item {% block nav_settings %}{% endblock %}">
+            <i data-lucide="settings"></i> Settings
+          </a>
+          <a href="/profile" class="nav-item {% block nav_profile %}{% endblock %}">
+            <i data-lucide="user-round"></i> My Profile
+          </a>
+          <form action="/auth/logout" method="post">
+            <button type="submit" class="nav-item danger" style="width:100%">
+              <i data-lucide="log-out"></i> Logout
+            </button>
+          </form>
+        </div>
+
+      </aside>
+
+      <!-- ══════════════════════════════════════
+           MAIN CANVAS
+      ══════════════════════════════════════ -->
+      <main class="studio-canvas">
+        <header class="topbar">
+          <div class="breadcrumbs">
+            {% if role != 'NO_ORG' and role != 'ORG_DELETED' %}
+            <a href="#" id="orgBreadcrumbLink" class="bc-org">
+              <i data-lucide="building-2"></i> {{ org_name | default('Organization') }}
+            </a>
+            <i data-lucide="chevron-right"></i>
+            {% endif %}
+            <span class="current">{% block page_name %}Dashboard{% endblock %}</span>
+          </div>
+          <div class="topbar-actions">
+            <button class="icon-btn" onclick="toggleTheme()" aria-label="Toggle Theme">
+              <i data-lucide="moon" id="themeIc"></i>
+            </button>
+            <div class="notif-wrap" style="position:relative">
+              <a
+                id="notifBellBtn"
+                class="icon-btn"
+                href="#"
+                aria-label="Notifications"
+                style="text-decoration:none"
+                onclick="handleBellClick(event)"
+              >
+                <i data-lucide="bell"></i>
+                <span class="notif-badge" id="notifBadge"></span>
+              </a>
+              <div class="notif-popover" id="notifPopover">
+                <div class="notif-popover-icon"><i data-lucide="bell-off"></i></div>
+                <div class="notif-popover-text">No pending requests</div>
+                <div class="notif-popover-sub">You're all caught up.</div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div class="content-scroll">{% block content %}{% endblock %}</div>
+      </main>
+    </div>
+
+    {% if msg %}
+    <div class="toast ok"><i data-lucide="check-circle"></i> {{ msg }}</div>
+    {% endif %}
+    {% if err %}
+    <div class="toast err"><i data-lucide="alert-circle"></i> {{ err }}</div>
+    {% endif %}
+
+    <script>
+      /* ── Theme ── */
+      function toggleTheme() {
+        const html = document.documentElement;
+        const next = html.dataset.theme === "dark" ? "light" : "dark";
+        html.dataset.theme = next;
+        localStorage.setItem("nexus-theme", next);
+        const ic = document.getElementById("themeIc");
+        if (ic) ic.setAttribute("data-lucide", next === "dark" ? "moon" : "sun");
+        if (window.lucide) lucide.createIcons();
+      }
+      (function () {
+        const t = localStorage.getItem("nexus-theme") || "dark";
+        document.documentElement.dataset.theme = t;
+        const ic = document.getElementById("themeIc");
+        if (ic) ic.setAttribute("data-lucide", t === "dark" ? "moon" : "sun");
+      })();
+
+      /* ── Org context ── */
+      const ORG_NAME = "{{ org_name | default('') }}";
+      if (ORG_NAME) {
+        const initials = ORG_NAME.split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase();
+        const av = document.getElementById("navAvatar");
+        const ws = document.getElementById("navWsName");
+        if (av) av.textContent = initials;
+        if (ws) ws.textContent = ORG_NAME;
+      }
+
+      /* ── Org ID (server-authoritative, sync to localStorage) ── */
+      const SERVER_ORG_ID = "{{ organization_id | default('') }}";
+      if (SERVER_ORG_ID) {
+        localStorage.setItem("orgId", SERVER_ORG_ID);
+      } else {
+        localStorage.removeItem("orgId");
+        localStorage.removeItem("projectId");
+        localStorage.removeItem("projectName");
+      }
+      const ORG_ID = SERVER_ORG_ID || "";
+
+      /* ── Project selector ── */
+      function toggleProjectDropdown() {
+        const dd = document.getElementById("projectDropdown");
+        dd.classList.toggle("open");
+        if (dd.classList.contains("open")) loadProjectDropdown();
+      }
+
+      async function loadProjectDropdown() {
+        if (!ORG_ID) return;
+        try {
+          const res  = await fetch(`/api/organization/${ORG_ID}/projects/list`);
+          const list = document.getElementById("projectDropdownList");
+          if (!res.ok) { list.innerHTML = '<div class="project-dropdown-empty">Failed to load</div>'; return; }
+          const projects = await res.json();
+          const activeId = localStorage.getItem("projectId");
+          if (!projects.length) {
+            list.innerHTML = '<div class="project-dropdown-empty">No projects yet — create one on the dashboard.</div>';
+            return;
+          }
+          list.innerHTML = projects.map(p => `
+            <div class="project-dropdown-item ${p.id == activeId ? "selected" : ""}" onclick="selectProject(${p.id}, '${p.project_name}')">
+              <i data-lucide="folder"></i> ${p.project_name}
+            </div>
+          `).join("");
+          if (window.lucide) lucide.createIcons();
+        } catch (e) {
+          document.getElementById("projectDropdownList").innerHTML =
+            '<div class="project-dropdown-empty">Error loading projects</div>';
+        }
+      }
+
+      function selectProject(id, name) {
+        localStorage.setItem("projectId", id);
+        localStorage.setItem("projectName", name);
+        document.getElementById("psName").textContent = name;
+        document.getElementById("projectSelectorBtn").classList.add("has-project");
+        document.getElementById("projectDropdown").classList.remove("open");
+        applyProjectNav(id);
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function applyProjectNav(id) {
+        const nav = document.getElementById("projectScopedNav");
+        if (!nav) return;
+        nav.classList.add("visible");
+
+        // Routing
+        const nc = document.getElementById("nav-connections");
+        const ns = document.getElementById("nav-sources");
+        const nd = document.getElementById("nav-destinations");
+        if (nc) nc.href = `/projects/${id}/connections`;
+        if (ns) ns.href = `/projects/${id}/sources`;
+        if (nd) nd.href = `/projects/${id}/destinations`;
+
+        // Monitoring
+        const ne = document.getElementById("nav-events");
+        const ni = document.getElementById("nav-issues");
+        const nt = document.getElementById("nav-triggers");
+        const npd = document.getElementById("nav-project-dashboard");
+        if (ne) ne.href = `/projects/${id}/events`;
+        if (ni) ni.href = `/projects/${id}/issues`;
+        if (nt) nt.href = `/projects/${id}/issues/triggers`;
+        if (npd) npd.href = `/projects/${id}/dashboard`;
+
+        // Events sub-nav
+        const evMap = {
+          "nav-events-all":            `/projects/${id}/events`,
+          "nav-events-failed":         `/projects/${id}/events?status=failed`,
+          "nav-events-queued":         `/projects/${id}/events?status=queued`,
+          "nav-events-delivered":      `/projects/${id}/events?status=delivered`,
+          "nav-events-filtered":       `/projects/${id}/events?status=filtered`,
+        };
+        Object.entries(evMap).forEach(([elId, href]) => {
+          const el = document.getElementById(elId);
+          if (el) el.href = href;
+        });
+
+        // Requests tab: show only when project has sources
+        const reqLink = document.getElementById("nav-request");
+        if (reqLink) {
+          reqLink.href = `/projects/${id}/requests`;
+          reqLink.style.display = "none";
+          fetch(`/api/projects/${id}/sources?per_page=1`, { credentials: "include" })
+            .then(r => r.ok ? r.json() : null)
+            .then(data => { if (data && data.total > 0) reqLink.style.display = ""; })
+            .catch(() => {});
+        }
+      }
+
+      /* ── Restore project on page load ── */
+      document.addEventListener("DOMContentLoaded", async () => {
+        const pid   = localStorage.getItem("projectId");
+        const pname = localStorage.getItem("projectName");
+
+        if (pid === "undefined" || pname === "undefined") {
+          localStorage.removeItem("projectId");
+          localStorage.removeItem("projectName");
+        } else if (pid && pname) {
+          // Verify the user still has access before restoring
+          let hasAccess = false;
+          if (ORG_ID) {
+            try {
+              const res = await fetch(`/api/organization/${ORG_ID}/projects/list`);
+              if (res.ok) {
+                const projects = await res.json();
+                hasAccess = projects.some(p => String(p.id) === String(pid));
+              }
+            } catch (e) { /* swallow — fall through */ }
+          }
+          if (hasAccess) {
+            document.getElementById("psName").textContent = pname;
+            document.getElementById("projectSelectorBtn").classList.add("has-project");
+            applyProjectNav(pid);
+          } else {
+            localStorage.removeItem("projectId");
+            localStorage.removeItem("projectName");
+          }
+        }
+
+        // Org-level links
+        if (ORG_ID) {
+          const dl = document.getElementById("orgDashboardLink");
+          const bl = document.getElementById("orgBreadcrumbLink");
+          const sl = document.getElementById("orgSettingsLink");
+          const pl = document.getElementById("orgProjectsLink");
+          const al = document.getElementById("orgAnalyticsLink");
+          if (dl) dl.href = `/api/organization/${ORG_ID}/dashboard`;
+          if (bl) bl.href = `/api/organization/${ORG_ID}/dashboard`;
+          if (sl) sl.href = `/api/settings/${ORG_ID}`;
+          if (pl) pl.href = `/api/organization/${ORG_ID}/projects-directory`;
+          if (al) al.href = `/organization/${ORG_ID}/analytics`;
+        }
+
+        // Close project dropdown on outside click
+        document.addEventListener("click", (e) => {
+          const wrap = document.querySelector(".project-selector-wrap");
+          if (wrap && !wrap.contains(e.target)) {
+            document.getElementById("projectDropdown").classList.remove("open");
+          }
+        });
+
+        // Auto-expand events sub-nav if we're on an events page
+        if (window.location.pathname.includes("/events")) {
+          const sub  = document.getElementById("eventsSubNav");
+          const chev = document.getElementById("eventsChevron");
+          if (sub)  sub.style.display = "block";
+          if (chev) chev.style.transform = "rotate(90deg)";
+        }
+
+        if (window.lucide) lucide.createIcons();
+      });
+
+      /* ── Events sub-nav toggle ── */
+      function toggleEventsNav(e) {
+        e.preventDefault();
+        const sub  = document.getElementById("eventsSubNav");
+        const chev = document.getElementById("eventsChevron");
+        if (!sub) return;
+        const open = sub.style.display === "block";
+        sub.style.display  = open ? "none" : "block";
+        if (chev) chev.style.transform = open ? "rotate(0deg)" : "rotate(90deg)";
+      }
+
+      /* ── Bell notification badge ── */
+      async function loadNotifCount() {
+        if (!ORG_ID) return;
+        try {
+          const res  = await fetch(`/api/organization/${ORG_ID}/join-requests/count`);
+          if (!res.ok) return;
+          const data = await res.json();
+          const badge = document.getElementById("notifBadge");
+          const bell  = document.getElementById("notifBellBtn");
+          if (!badge || !bell) return;
+          if (data.count > 0) {
+            badge.textContent = data.count > 99 ? "99+" : data.count;
+            badge.style.display = "block";
+            bell.href    = `/api/settings/${ORG_ID}#join-requests`;
+            bell.onclick = null; // navigate directly
+          } else {
+            badge.style.display = "none";
+            bell.href    = "#";
+            bell.onclick = handleBellClick;
+          }
+        } catch (e) {}
+      }
+
+      function handleBellClick(e) {
+        e.preventDefault();
+        const popover = document.getElementById("notifPopover");
+        if (!popover) return;
+        popover.classList.toggle("open");
+      }
+
+      // Close notification popover on outside click
+      document.addEventListener("click", (e) => {
+        const popover = document.getElementById("notifPopover");
+        const bell    = document.getElementById("notifBellBtn");
+        if (popover && !popover.contains(e.target) && bell && !bell.contains(e.target)) {
+          popover.classList.remove("open");
+        }
+      });
+
+      loadNotifCount();
+      setInterval(loadNotifCount, 30000);
+
+      /* ── Utility helpers ── */
+      function openModal(id)  { document.getElementById(id).classList.add("open"); }
+      function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+      function showToast(msg, type) {
+        const t = document.createElement("div");
+        t.className = "toast " + (type === "error" ? "err" : "ok");
+        t.innerHTML = `<i data-lucide="${type === "error" ? "alert-circle" : "check-circle"}"></i> ${msg}`;
+        document.body.appendChild(t);
+        if (window.lucide) lucide.createIcons();
+        setTimeout(() => t.remove(), 3500);
+      }
+    </script>
+
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>

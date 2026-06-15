@@ -1,0 +1,473 @@
+{% extends 'base.html' %} {% block title %}Destination Settings — SimpHook{%
+endblock %} {% block page_name %}Destinations{% endblock %} {% block extra_css
+%}
+<style>
+  .settings-layout {
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 20px;
+  }
+  @media (max-width: 900px) {
+    .settings-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+  .settings-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 18px;
+  }
+  .settings-card h3 {
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--t1);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .settings-card h3 svg {
+    width: 16px;
+    height: 16px;
+    color: var(--accent-sec);
+  }
+  .tab-row {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 22px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 4px;
+    width: fit-content;
+  }
+  .tab-btn {
+    padding: 7px 20px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    background: none;
+    color: var(--t3);
+    transition: all var(--trans-fast);
+  }
+  .tab-btn.active {
+    background: var(--bg-hover);
+    color: var(--t1);
+  }
+  .provider-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .provider-card {
+    border: 1px solid var(--border-hard);
+    border-radius: 10px;
+    padding: 14px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all var(--trans-fast);
+  }
+  .provider-card:hover {
+    border-color: var(--t3);
+    background: var(--bg-hover);
+  }
+  .provider-card.selected {
+    border-color: var(--accent-sec);
+    background: var(--sec-glow);
+  }
+  .provider-card svg {
+    width: 22px;
+    height: 22px;
+    margin: 0 auto 8px;
+    display: block;
+  }
+  .provider-card .p-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--t2);
+  }
+  .provider-card .p-type {
+    font-size: 10px;
+    color: var(--t3);
+    margin-top: 2px;
+  }
+  .provider-card.selected .p-name {
+    color: var(--accent-sec);
+  }
+  .form-group {
+    margin-bottom: 18px;
+  }
+  .auth-fields {
+    margin-top: 20px;
+  }
+  .side-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .side-card h4 {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--t3);
+    margin-bottom: 12px;
+  }
+  .err-banner,
+  .ok-banner {
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 18px;
+    display: none;
+  }
+  .err-banner {
+    background: var(--st-bad-bg);
+    color: var(--st-bad);
+  }
+  .ok-banner {
+    background: var(--st-ok-bg);
+    color: var(--st-ok);
+  }
+  .hint {
+    font-size: 12px;
+    color: var(--t3);
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+</style>
+{% endblock %} {% block content %}
+
+<div id="errBanner" class="err-banner"></div>
+<div id="okBanner" class="ok-banner"></div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title" id="destTitle">Destination Settings</h1>
+    <p class="page-subtitle">
+      Configure how we authenticate when sending events to your server.
+    </p>
+  </div>
+  <div style="display: flex; gap: 10px">
+    <button class="btn btn-secondary" onclick="goOverview()">← Overview</button>
+  </div>
+</div>
+
+<div class="tab-row">
+  <button class="tab-btn" onclick="goOverview()">Overview</button>
+  <button class="tab-btn active">Settings</button>
+</div>
+
+<div class="settings-layout">
+  <div>
+    <div class="settings-card">
+      <h3><i data-lucide="shield-check"></i> Authentication Method</h3>
+      <div class="provider-grid" id="providerGrid">
+        <div
+          class="provider-card"
+          data-auth="none"
+          onclick="selectProvider(this)"
+        >
+          <i data-lucide="code-2"></i>
+          <div class="p-name">None</div>
+          <div class="p-type">No Auth</div>
+        </div>
+        <div
+          class="provider-card"
+          data-auth="basic_auth"
+          onclick="selectProvider(this)"
+        >
+          <i data-lucide="user-circle"></i>
+          <div class="p-name">Basic Auth</div>
+          <div class="p-type">User + Pass</div>
+        </div>
+        <div
+          class="provider-card"
+          data-auth="bearer_token"
+          onclick="selectProvider(this)"
+        >
+          <i data-lucide="key-round"></i>
+          <div class="p-name">Bearer Token</div>
+          <div class="p-type">Auth header</div>
+        </div>
+        <div
+          class="provider-card"
+          data-auth="api_key"
+          onclick="selectProvider(this)"
+        >
+          <i data-lucide="fingerprint"></i>
+          <div class="p-name">API Key</div>
+          <div class="p-type">Header key</div>
+        </div>
+        <div
+          class="provider-card"
+          data-auth="hmac"
+          onclick="selectProvider(this)"
+        >
+          <i data-lucide="shield-check"></i>
+          <div class="p-name">HMAC</div>
+          <div class="p-type">Signed payload</div>
+        </div>
+        <div
+          class="provider-card"
+          data-auth="custom_header"
+          onclick="selectProvider(this)"
+        >
+          <i data-lucide="tag"></i>
+          <div class="p-name">Custom Header</div>
+          <div class="p-type">K/V pair</div>
+        </div>
+      </div>
+
+      <div class="auth-fields" id="authFields"></div>
+
+      <div style="margin-top: 22px; display: flex; gap: 8px">
+        <button class="btn btn-primary" onclick="saveSettings()" id="saveBtn">
+          Save Settings
+        </button>
+        <button class="btn btn-secondary" onclick="resetForm()">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <aside>
+    <div class="side-card">
+      <h4>Current Config</h4>
+      <pre
+        id="serverPre"
+        style="
+          font-family: var(--font-code);
+          font-size: 11px;
+          color: var(--t2);
+          white-space: pre-wrap;
+          word-break: break-all;
+          margin: 0;
+        "
+      >
+Loading…</pre
+      >
+    </div>
+    <div class="side-card">
+      <h4>Preview</h4>
+      <pre
+        id="previewPre"
+        style="
+          font-family: var(--font-code);
+          font-size: 11px;
+          color: var(--t2);
+          white-space: pre-wrap;
+          word-break: break-all;
+          margin: 0;
+        "
+      >
+—</pre
+      >
+    </div>
+  </aside>
+</div>
+
+<script>
+  const destId = "{{ destination_id }}";
+  const userId = localStorage.getItem("userId") || "1";
+ const projectId = "{{ project_id }}";
+  const API = `/api/projects/${projectId}/destinations/${destId}`;
+  const H = { "Content-Type": "application/json", "X-User-Id": userId };
+
+  let origAuth = "none",
+    origCfg = null;
+
+  async function loadDestination() {
+    try {
+      const res = await fetch(API, { headers: H });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.detail || res.status);
+      origAuth = d.auth_type;
+      origCfg = d.auth_config;
+      document.getElementById("destTitle").textContent =
+        d.destination_name + " — Settings";
+      selectProviderByAuth(d.auth_type, d.auth_config);
+      document.getElementById("serverPre").textContent = d.auth_config
+        ? JSON.stringify(d.auth_config, null, 2)
+        : "No auth config.";
+    } catch (e) {
+      showBanner("err", e.message);
+    }
+  }
+
+  function selectProviderByAuth(auth, cfg) {
+    const card = document.querySelector(`[data-auth="${auth}"]`);
+    if (card) {
+      document
+        .querySelectorAll(".provider-card")
+        .forEach((c) => c.classList.remove("selected"));
+      card.classList.add("selected");
+    }
+    renderFields(auth, cfg);
+  }
+
+  function selectProvider(el) {
+    document
+      .querySelectorAll(".provider-card")
+      .forEach((c) => c.classList.remove("selected"));
+    el.classList.add("selected");
+    renderFields(el.dataset.auth, null);
+    updatePreview();
+  }
+
+  function currentAuth() {
+    return (
+      document.querySelector(".provider-card.selected")?.dataset.auth || "none"
+    );
+  }
+
+  function renderFields(auth, cfg) {
+    const c = cfg || {};
+    const el = document.getElementById("authFields");
+    const f = (label, id, type = "text", ph = "", val = "", hint = "") =>
+      `<div class="form-group"><label class="form-label">${label}</label><input id="f_${id}" class="form-input" type="${type}" placeholder="${ph}" value="${escAttr(val)}" oninput="updatePreview()">${hint ? `<div class="hint">${hint}</div>` : ""}</div>`;
+
+    let html = "";
+    if (auth === "none")
+      html =
+        '<p style="color:var(--t3);font-size:13px;padding:8px 0">No authentication required.</p>';
+    else if (auth === "basic_auth")
+      html =
+        f("Username *", "user", "text", "", c.username || "") +
+        f("Password *", "pass", "password", "", c.password || "");
+    else if (auth === "bearer_token")
+      html = f(
+        "Bearer Token *",
+        "token",
+        "text",
+        "",
+        c.token || "",
+        "Sent as Authorization: Bearer <token>.",
+      );
+    else if (auth === "api_key")
+      html =
+        f("API Key Value *", "value", "text", "", c.value || "") +
+        f("Header Name", "header", "text", "X-Api-Key", c.header || "");
+    else if (auth === "hmac")
+      html =
+        f(
+          "Secret *",
+          "secret",
+          "text",
+          "",
+          c.secret || "",
+          "The secret used to sign the payload.",
+        ) +
+        `<div class="form-group"><label class="form-label">Algorithm</label><select id="f_algo" class="form-input" oninput="updatePreview()"><option value="sha256" ${(c.algorithm || "sha256") === "sha256" ? "selected" : ""}>sha256</option><option value="sha1" ${c.algorithm === "sha1" ? "selected" : ""}>sha1</option></select></div>` +
+        f("Signature Header", "header", "text", "X-Signature", c.header || "");
+    else if (auth === "custom_header")
+      html =
+        f("Header Name *", "header", "text", "X-Custom-Auth", c.header || "") +
+        f("Header Value *", "value", "text", "", c.value || "");
+
+    el.innerHTML = html;
+    updatePreview();
+  }
+
+  function buildConfig(auth) {
+    const g = (id) => {
+      const el = document.getElementById(`f_${id}`);
+      return el ? el.value.trim() : "";
+    };
+    if (auth === "none") return null;
+    if (auth === "basic_auth")
+      return { username: g("user"), password: g("pass") };
+    if (auth === "bearer_token") return { token: g("token") };
+    if (auth === "api_key")
+      return { value: g("value"), header: g("header") || "X-Api-Key" };
+    if (auth === "hmac")
+      return {
+        secret: g("secret"),
+        algorithm: g("algo") || "sha256",
+        header: g("header") || "X-Signature",
+      };
+    if (auth === "custom_header")
+      return { header: g("header"), value: g("value") };
+    return null;
+  }
+
+  function updatePreview() {
+    const cfg = buildConfig(currentAuth());
+    if (!cfg) {
+      document.getElementById("previewPre").textContent = "No auth config.";
+      return;
+    }
+    const MASK = ["secret", "password", "token", "value"];
+    const masked = Object.fromEntries(
+      Object.entries(cfg).map(([k, v]) => [
+        k,
+        MASK.includes(k) && v ? "****" : v,
+      ]),
+    );
+    document.getElementById("previewPre").textContent = JSON.stringify(
+      masked,
+      null,
+      2,
+    );
+  }
+
+  async function saveSettings() {
+    const auth = currentAuth(),
+      cfg = buildConfig(auth);
+    const btn = document.getElementById("saveBtn");
+    btn.disabled = true;
+    btn.textContent = "Saving…";
+    try {
+      const res = await fetch(API, {
+        method: "PATCH",
+        headers: H,
+        body: JSON.stringify({ auth_type: auth, auth_config: cfg }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || res.status);
+      origAuth = data.auth_type;
+      origCfg = data.auth_config;
+      document.getElementById("serverPre").textContent = data.auth_config
+        ? JSON.stringify(data.auth_config, null, 2)
+        : "No auth config.";
+      showBanner("ok", "Authentication settings saved.");
+    } catch (e) {
+      showBanner("err", e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Save Settings";
+    }
+  }
+
+  function resetForm() {
+    selectProviderByAuth(origAuth, origCfg);
+  }
+  function goOverview() {
+    window.location = `/projects/${projectId}/destinations/${destId}`;
+  }
+  function showBanner(type, msg) {
+    const el = document.getElementById(
+      type === "ok" ? "okBanner" : "errBanner",
+    );
+    el.textContent = msg;
+    el.style.display = "block";
+    setTimeout(() => (el.style.display = "none"), 4000);
+  }
+  function escAttr(s) {
+    return String(s || "").replace(/"/g, "&quot;");
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    loadDestination();
+    if (window.lucide) lucide.createIcons();
+  });
+</script>
+{% endblock %}

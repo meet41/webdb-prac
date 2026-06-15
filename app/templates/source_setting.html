@@ -1,0 +1,683 @@
+{% extends 'base.html' %} {% block title %}Source Settings — SimpHook{% endblock
+%} {% block page_name %}Sources{% endblock %} {% block extra_css %}
+<style>
+  .settings-layout {
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 20px;
+  }
+  @media (max-width: 900px) {
+    .settings-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+  .settings-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 18px;
+  }
+  .settings-card h3 {
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--t1);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .settings-card h3 svg {
+    width: 16px;
+    height: 16px;
+    color: var(--accent-main);
+  }
+  .tab-row {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 22px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 4px;
+    width: fit-content;
+  }
+  .tab-btn {
+    padding: 7px 20px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    background: none;
+    color: var(--t3);
+    transition: all var(--trans-fast);
+  }
+  .tab-btn.active {
+    background: var(--bg-hover);
+    color: var(--t1);
+  }
+
+  .form-group {
+    margin-bottom: 18px;
+  }
+  .auth-fields {
+    margin-top: 20px;
+  }
+  .side-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .side-card h4 {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--t3);
+    margin-bottom: 12px;
+  }
+  .err-banner {
+    background: var(--st-bad-bg);
+    color: var(--st-bad);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 18px;
+    display: none;
+  }
+  .ok-banner {
+    background: var(--st-ok-bg);
+    color: var(--st-ok);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 18px;
+    display: none;
+  }
+  .hint {
+    font-size: 12px;
+    color: var(--t3);
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+</style>
+{% endblock %} {% block content %}
+<div id="errBanner" class="err-banner"></div>
+<div id="okBanner" class="ok-banner"></div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title" id="srcTitle">Source Settings</h1>
+    <p class="page-subtitle">
+      Configure authentication and verification for incoming webhooks.
+    </p>
+  </div>
+  <div style="display: flex; gap: 10px">
+    <button class="btn btn-secondary" onclick="goOverview()">← Overview</button>
+  </div>
+</div>
+
+<div class="tab-row">
+  <button class="tab-btn" onclick="goOverview()">Overview</button>
+  <button class="tab-btn active">Settings</button>
+</div>
+
+<div class="settings-layout">
+  <div>
+    <div class="settings-card">
+      <h3><i data-lucide="shield-check"></i> Authentication & Provider</h3>
+      <p style="font-size: 13px; color: var(--t2); margin-bottom: 16px">
+        Select your provider. Auth type and event ID configuration will be set
+        automatically.
+      </p>
+
+      <!-- Provider dropdown -->
+      <div class="form-group">
+        <label class="form-label">Provider</label>
+        <div style="position: relative">
+          <select
+            id="s_provider"
+            class="form-input"
+            onchange="onProviderChange()"
+            style="appearance: none; padding-right: 32px; cursor: pointer"
+          >
+            <option value="custom" data-auth="none" data-evtpath="">
+              Custom / Generic
+            </option>
+            <option
+              value="stripe"
+              data-auth="secret_key"
+              data-evtpath="body.id"
+            >
+              Stripe
+            </option>
+            <option
+              value="shopify"
+              data-auth="hmac"
+              data-evtpath="headers.x-shopify-webhook-id"
+            >
+              Shopify
+            </option>
+            <option
+              value="github"
+              data-auth="hmac"
+              data-evtpath="headers.x-github-delivery"
+            >
+              GitHub
+            </option>
+            <option
+              value="woocommerce"
+              data-auth="hmac"
+              data-evtpath="headers.x-wc-webhook-id"
+            >
+              WooCommerce
+            </option>
+            <option value="slack" data-auth="none" data-evtpath="body.event_id">
+              Slack
+            </option>
+            <option
+              value="razorpay"
+              data-auth="hmac"
+              data-evtpath="body.payload.payment.entity.id"
+            >
+              Razorpay
+            </option>
+            <option value="wix" data-auth="none" data-evtpath="body.id">
+              Wix
+            </option>
+            <option
+              value="hubspot"
+              data-auth="none"
+              data-evtpath="body.eventId"
+            >
+              HubSpot
+            </option>
+            <option
+              value="postmark"
+              data-auth="none"
+              data-evtpath="headers.x-postmark-message-id"
+            >
+              Postmark
+            </option>
+            <option
+              value="svix"
+              data-auth="none"
+              data-evtpath="headers.x-svix-id"
+            >
+              Svix
+            </option>
+          </select>
+          <i
+            data-lucide="chevron-down"
+            style="
+              position: absolute;
+              right: 10px;
+              top: 50%;
+              transform: translateY(-50%);
+              width: 14px;
+              height: 14px;
+              color: var(--t3);
+              pointer-events: none;
+            "
+          ></i>
+        </div>
+        <div id="s_provider_hint" class="hint"></div>
+      </div>
+
+      <!-- Authenticate toggle -->
+      <div
+        style="
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 16px;
+        "
+      >
+        <label style="font-size: 13px; font-weight: 600; color: var(--t2)"
+          >Authenticate</label
+        >
+        <input
+          type="checkbox"
+          id="s_auth_toggle"
+          onchange="onAuthToggle()"
+          style="width: 16px; height: 16px; cursor: pointer"
+        />
+        <span style="font-size: 12px; color: var(--t3)"
+          >Verify incoming webhook signatures</span
+        >
+      </div>
+
+      <!-- Auth fields rendered dynamically -->
+      <div class="auth-fields" id="authFields"></div>
+
+      <!-- Event ID path display (read-only info) -->
+      <div
+        id="s_evtid_info"
+        style="
+          display: none;
+          margin-top: 8px;
+          margin-bottom: 16px;
+          padding: 10px 14px;
+          background: var(--bg-hover);
+          border-radius: 8px;
+          font-size: 12px;
+          color: var(--t3);
+        "
+      >
+        <strong style="color: var(--t2)">Event ID path:</strong>
+        <code
+          id="s_evtid_path_label"
+          style="margin-left: 6px; color: var(--accent-main)"
+        ></code>
+        <span style="margin-left: 6px">— used for deduplication</span>
+      </div>
+
+      <div style="margin-top: 22px; display: flex; gap: 8px">
+        <button class="btn btn-primary" onclick="saveSettings()" id="saveBtn">
+          Save Settings
+        </button>
+        <button class="btn btn-secondary" onclick="resetForm()">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <aside>
+    <div class="side-card">
+      <h4>Current Config (server)</h4>
+      <pre
+        id="serverPre"
+        style="
+          font-family: var(--font-code);
+          font-size: 11px;
+          color: var(--t2);
+          white-space: pre-wrap;
+          word-break: break-all;
+          margin: 0;
+        "
+      >
+Loading…</pre
+      >
+    </div>
+    <div class="side-card">
+      <h4>Preview</h4>
+      <div style="font-size: 11px; color: var(--t3); margin-bottom: 8px">
+        New values (sensitive fields masked)
+      </div>
+      <pre
+        id="previewPre"
+        style="
+          font-family: var(--font-code);
+          font-size: 11px;
+          color: var(--t2);
+          white-space: pre-wrap;
+          word-break: break-all;
+          margin: 0;
+        "
+      >
+—</pre
+      >
+    </div>
+    <div class="side-card">
+      <h4>Auth Reference</h4>
+      <div
+        id="authHint"
+        style="font-size: 12px; color: var(--t3); line-height: 1.6"
+      >
+        Select an auth type to see guidance.
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+  const srcId = "{{ source_id }}";
+  const userId = localStorage.getItem("userId") || "1";
+  const projectId = "{{ project_id }}";
+  const API = `/api/projects/${projectId}/sources/${srcId}`;
+  const H = { "Content-Type": "application/json", "X-User-Id": userId };
+
+  let origAuth = "none",
+    origCfg = null,
+    origEventIdPath = null;
+
+  const PROVIDER_HINTS = {
+    custom: "Generic webhook source. Configure auth manually if needed.",
+    stripe:
+      "Stripe signs requests with a secret key in the Stripe-Signature header.",
+    shopify:
+      "Shopify signs payloads with HMAC-SHA256. Enter your webhook secret from Shopify admin.",
+    github:
+      "GitHub signs payloads with HMAC-SHA256. Enter your secret from GitHub webhook settings.",
+    woocommerce:
+      "WooCommerce signs payloads with HMAC-SHA256. Enter the secret from WooCommerce > Settings > Advanced > Webhooks.",
+    slack:
+      "Slack sends events without signing by default. No auth needed for most use cases.",
+    razorpay:
+      "Razorpay sends a webhook secret. HMAC-SHA256 verification is recommended.",
+    wix: "Wix does not sign webhooks natively. Accept without auth.",
+    hubspot: "HubSpot sends a client secret for payload verification.",
+    postmark: "Postmark does not sign webhooks. No auth needed.",
+    svix: "Svix signs webhooks with a webhook-id and signature header.",
+  };
+
+  // Map auth_type + event_id_path back to a provider name for pre-selecting dropdown
+  function detectProvider(authType, eventIdPath) {
+    if (authType === "secret_key" && eventIdPath === "body.id") return "stripe";
+    if (authType === "hmac" && eventIdPath === "headers.x-shopify-webhook-id")
+      return "shopify";
+    if (authType === "hmac" && eventIdPath === "headers.x-github-delivery")
+      return "github";
+    if (authType === "hmac" && eventIdPath === "headers.x-wc-webhook-id")
+      return "woocommerce";
+    if (authType === "none" && eventIdPath === "body.event_id") return "slack";
+    if (authType === "hmac" && eventIdPath === "body.payload.payment.entity.id")
+      return "razorpay";
+    if (authType === "none" && eventIdPath === "body.id") return "wix";
+    if (authType === "none" && eventIdPath === "body.eventId") return "hubspot";
+    if (authType === "none" && eventIdPath === "headers.x-postmark-message-id")
+      return "postmark";
+    if (authType === "none" && eventIdPath === "headers.x-svix-id")
+      return "svix";
+    return "custom";
+  }
+
+  function qsp(k) {
+    return new URLSearchParams(window.location.search).get(k);
+  }
+
+  async function loadSource() {
+    try {
+      const res = await fetch(API, { headers: H });
+      const s = await res.json();
+      if (!res.ok) throw new Error(s.detail || res.status);
+
+      origAuth = s.auth_type;
+      origCfg = s.auth_config;
+      origEventIdPath = s.event_id_path || null;
+
+      document.getElementById("srcTitle").textContent =
+        (qsp("name") || s.source_name) + " — Settings";
+
+      // Pre-select provider dropdown
+      const provider = detectProvider(s.auth_type, s.event_id_path);
+      document.getElementById("s_provider").value = provider;
+      document.getElementById("s_provider_hint").textContent =
+        PROVIDER_HINTS[provider] || "";
+
+      // Set auth toggle
+      const hasAuth = s.auth_type && s.auth_type !== "none";
+      document.getElementById("s_auth_toggle").checked = hasAuth;
+
+      // Render auth fields with saved values
+      if (hasAuth) renderFields(s.auth_type, s.auth_config);
+      else
+        document.getElementById("authFields").innerHTML =
+          '<p style="color:var(--t3);font-size:13px;padding:8px 0">No authentication required. All requests will be accepted.</p>';
+
+      // Show event ID info
+      updateEvtIdInfo(s.event_id_path);
+
+      document.getElementById("serverPre").textContent = s.auth_config
+        ? JSON.stringify(s.auth_config, null, 2)
+        : "No auth config.";
+    } catch (e) {
+      showBanner("err", e.message);
+    }
+  }
+
+  function onProviderChange() {
+    const sel = document.getElementById("s_provider");
+    const opt = sel.options[sel.selectedIndex];
+    const auth = opt.dataset.auth;
+    const evtpath = opt.dataset.evtpath;
+    const provider = sel.value;
+
+    document.getElementById("s_provider_hint").textContent =
+      PROVIDER_HINTS[provider] || "";
+
+    // auto-toggle authenticate if provider has known auth
+    const toggle = document.getElementById("s_auth_toggle");
+    toggle.checked = auth !== "none";
+
+    renderFields(auth, null);
+    updateEvtIdInfo(evtpath);
+    updatePreview();
+  }
+
+  function onAuthToggle() {
+    const sel = document.getElementById("s_provider");
+    const opt = sel.options[sel.selectedIndex];
+    const auth = opt.dataset.auth;
+    const checked = document.getElementById("s_auth_toggle").checked;
+    if (checked && auth !== "none") {
+      renderFields(auth, origCfg);
+    } else {
+      document.getElementById("authFields").innerHTML =
+        '<p style="color:var(--t3);font-size:13px;padding:8px 0">No authentication required. All requests will be accepted.</p>';
+    }
+    updatePreview();
+  }
+
+  function updateEvtIdInfo(path) {
+    const info = document.getElementById("s_evtid_info");
+    const label = document.getElementById("s_evtid_path_label");
+    if (path) {
+      info.style.display = "block";
+      label.textContent = path;
+    } else {
+      info.style.display = "none";
+    }
+  }
+
+  function currentAuth() {
+    const sel = document.getElementById("s_provider");
+    const opt = sel?.options[sel.selectedIndex];
+    const toggle = document.getElementById("s_auth_toggle");
+    if (!toggle?.checked) return "none";
+    return opt?.dataset.auth || "none";
+  }
+
+  function renderFields(auth, cfg) {
+    const c = cfg || {};
+    const el = document.getElementById("authFields");
+    const f = (label, id, type = "text", ph = "", val = "", hint = "") =>
+      `<div class="form-group">
+        <label class="form-label">${label}</label>
+        <input id="f_${id}" class="form-input" type="${type}" placeholder="${ph}" value="${escAttr(val)}" oninput="updatePreview()">
+        ${hint ? `<div class="hint">${hint}</div>` : ""}
+      </div>`;
+
+    let html = "";
+    if (auth === "none")
+      html =
+        '<p style="color:var(--t3);font-size:13px;padding:8px 0">No authentication required. All requests will be accepted.</p>';
+    else if (auth === "secret_key")
+      html = f(
+        "Webhook Signing Secret *",
+        "secret",
+        "text",
+        "whsec_…",
+        "",
+        "Your Stripe webhook endpoint secret.",
+      );
+    else if (auth === "hmac")
+      html =
+        f(
+          "Shared Secret *",
+          "secret",
+          "text",
+          "",
+          "",
+          "The secret used to sign the payload.",
+        ) +
+        `<div class="form-group"><label class="form-label">Algorithm</label><select id="f_algo" class="form-input" oninput="updatePreview()"><option value="sha256" ${(c.algorithm || "sha256") === "sha256" ? "selected" : ""}>sha256</option><option value="sha1" ${c.algorithm === "sha1" ? "selected" : ""}>sha1</option></select></div>` +
+        f(
+          "Signature Header",
+          "header",
+          "text",
+          "X-Shopify-Hmac-Sha256",
+          c.header || "",
+          "Header containing the HMAC signature.",
+        );
+    else if (auth === "basic_auth")
+      html =
+        f("Username *", "user", "text", "", c.username || "") +
+        f("Password *", "pass", "password", "", "");
+    else if (auth === "bearer_token")
+      html = f(
+        "Bearer Token *",
+        "token",
+        "text",
+        "",
+        "",
+        "Sent as Authorization: Bearer &lt;token&gt;.",
+      );
+    else if (auth === "api_key")
+      html =
+        f("API Key Value *", "value", "text", "", "") +
+        f(
+          "Header Name",
+          "header",
+          "text",
+          "X-Api-Key",
+          c.header || "",
+          "HTTP header where the key is expected.",
+        );
+
+    el.innerHTML = html;
+    updatePreview();
+  }
+
+  function buildConfig(auth) {
+    const g = (id) => {
+      const el = document.getElementById(`f_${id}`);
+      return el ? el.value.trim() : "";
+    };
+    if (auth === "none") return null;
+    if (auth === "secret_key") return { secret: g("secret") };
+    if (auth === "hmac")
+      return {
+        secret: g("secret"),
+        algorithm: g("algo") || "sha256",
+        header: g("header") || "X-Signature",
+      };
+    if (auth === "basic_auth")
+      return { username: g("user"), password: g("pass") };
+    if (auth === "bearer_token") return { token: g("token") };
+    if (auth === "api_key")
+      return { value: g("value"), header: g("header") || "X-Api-Key" };
+    return null;
+  }
+
+  function updatePreview() {
+    const auth = currentAuth();
+    const cfg = buildConfig(auth);
+    const MASK = ["secret", "password", "token", "value"];
+    if (!cfg) {
+      document.getElementById("previewPre").textContent = "No auth config.";
+      return;
+    }
+    const masked = Object.fromEntries(
+      Object.entries(cfg).map(([k, v]) => [
+        k,
+        MASK.includes(k) && v ? "****" : v,
+      ]),
+    );
+    document.getElementById("previewPre").textContent = JSON.stringify(
+      masked,
+      null,
+      2,
+    );
+  }
+
+  async function saveSettings() {
+    const auth = currentAuth();
+    const cfg = buildConfig(auth);
+
+    // keep sensitive originals if left blank
+    if (cfg && origCfg) {
+      for (const k of ["secret", "password", "token", "value"]) {
+        if (k in cfg && !cfg[k] && origCfg[k]) cfg[k] = origCfg[k];
+      }
+    }
+
+    // get event_id_path from selected provider option
+    const sel = document.getElementById("s_provider");
+    const evtpath = sel.options[sel.selectedIndex].dataset.evtpath || null;
+
+    const btn = document.getElementById("saveBtn");
+    btn.disabled = true;
+    btn.textContent = "Saving…";
+    try {
+      const res = await fetch(API, {
+        method: "PATCH",
+        headers: H,
+        body: JSON.stringify({
+          auth_type: auth,
+          auth_config: cfg,
+          event_id_path: evtpath || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || res.status);
+      origAuth = data.auth_type;
+      origCfg = data.auth_config;
+      origEventIdPath = data.event_id_path;
+      document.getElementById("serverPre").textContent = data.auth_config
+        ? JSON.stringify(data.auth_config, null, 2)
+        : "No auth config.";
+      showBanner("ok", "Settings saved.");
+    } catch (e) {
+      showBanner("err", e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Save Settings";
+    }
+  }
+
+  function resetForm() {
+    const provider = detectProvider(origAuth, origEventIdPath);
+    document.getElementById("s_provider").value = provider;
+    document.getElementById("s_provider_hint").textContent =
+      PROVIDER_HINTS[provider] || "";
+    const hasAuth = origAuth && origAuth !== "none";
+    document.getElementById("s_auth_toggle").checked = hasAuth;
+    if (hasAuth) renderFields(origAuth, origCfg);
+    else
+      document.getElementById("authFields").innerHTML =
+        '<p style="color:var(--t3);font-size:13px;padding:8px 0">No authentication required. All requests will be accepted.</p>';
+    updateEvtIdInfo(origEventIdPath);
+    updatePreview();
+  }
+
+  function goOverview() {
+    window.location = `/projects/${projectId}/sources/${srcId}`;
+  }
+
+  function showBanner(type, msg) {
+    const el = document.getElementById(
+      type === "ok" ? "okBanner" : "errBanner",
+    );
+    el.textContent = msg;
+    el.style.display = "block";
+    setTimeout(() => (el.style.display = "none"), 4000);
+  }
+
+  function escAttr(s) {
+    return String(s || "").replace(/"/g, "&quot;");
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    loadSource();
+    if (window.lucide) lucide.createIcons();
+  });
+</script>
+{% endblock %}

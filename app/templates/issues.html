@@ -1,0 +1,543 @@
+{% extends "base.html" %} {% block title %}Issues{% endblock %} {% block
+page_name %}Issues{% endblock %} {% block nav_issues %}active{% endblock %} {%
+block extra_css %}
+<style>
+  /* ── Stats row ── */
+  .issues-stats {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--glass-border);
+    background: var(--bg-card);
+    color: var(--t2);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: var(--font-ui);
+  }
+  .stat-pill:hover {
+    border-color: var(--t3);
+    color: var(--t1);
+  }
+  .stat-pill.active {
+    border-color: currentColor;
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .stat-pill .sp-count {
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .sp-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .sp-all {
+    color: var(--t2);
+  }
+  .sp-open {
+    color: #f43f5e;
+  }
+  .sp-acknowledged {
+    color: #f59e0b;
+  }
+  .sp-resolved {
+    color: #10b981;
+  }
+  .sp-closed {
+    color: var(--t3);
+  }
+
+  /* ── Issue Table ── */
+  .issue-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .issue-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--t3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--glass-border);
+    background: rgba(0, 0, 0, 0.15);
+  }
+  [data-theme="light"] .issue-table th {
+    background: rgba(0, 0, 0, 0.02);
+  }
+  .issue-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    font-size: 13px;
+    color: var(--t2);
+    vertical-align: middle;
+  }
+  [data-theme="light"] .issue-table td {
+    border-bottom-color: rgba(0, 0, 0, 0.04);
+  }
+  .issue-table tr:hover td {
+    background: var(--bg-hover);
+  }
+  .issue-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .clickable-row {
+    cursor: pointer;
+  }
+
+  /* ── Refresh Button ── */
+  .refresh-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 13px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--glass-border);
+    background: var(--bg-card);
+    color: var(--t2);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: var(--font-ui);
+    height: 36px;
+  }
+  .refresh-btn:hover {
+    border-color: var(--t3);
+    color: var(--t1);
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .spin-icon {
+    animation: spin 1s linear infinite;
+  }
+
+  /* ── Issue Type Badge ── */
+  .issue-type {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .type-delivery {
+    background: rgba(244, 63, 94, 0.12);
+    color: #f43f5e;
+    border: 1px solid rgba(244, 63, 94, 0.25);
+  }
+  .type-filtered {
+    background: rgba(245, 158, 11, 0.12);
+    color: #f59e0b;
+    border: 1px solid rgba(245, 158, 11, 0.25);
+  }
+  .type-dest {
+    background: rgba(157, 78, 221, 0.12);
+    color: #9d4edd;
+    border: 1px solid rgba(157, 78, 221, 0.25);
+  }
+  .type-no-conn {
+    background: rgba(100, 116, 139, 0.12);
+    color: #64748b;
+    border: 1px solid rgba(100, 116, 139, 0.25);
+  }
+
+  /* ── Status Badge ── */
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .s-open {
+    background: rgba(244, 63, 94, 0.12);
+    color: #f43f5e;
+  }
+  .s-acknowledged {
+    background: rgba(245, 158, 11, 0.12);
+    color: #f59e0b;
+  }
+  .s-resolved {
+    background: rgba(16, 185, 129, 0.12);
+    color: #10b981;
+  }
+  .s-closed {
+    background: var(--bg-hover);
+    color: var(--t3);
+  }
+
+  /* ── Action Buttons ── */
+  .action-btns {
+    display: flex;
+    gap: 6px;
+  }
+  .act-btn {
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid var(--glass-border);
+    background: var(--bg-hover);
+    color: var(--t2);
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .act-btn:hover {
+    color: var(--t1);
+    border-color: var(--t3);
+  }
+  .act-btn.ack {
+    color: #f59e0b;
+    border-color: rgba(245, 158, 11, 0.3);
+  }
+  .act-btn.ack:hover {
+    background: rgba(245, 158, 11, 0.1);
+  }
+  .act-btn.res {
+    color: #10b981;
+    border-color: rgba(16, 185, 129, 0.3);
+  }
+  .act-btn.res:hover {
+    background: rgba(16, 185, 129, 0.1);
+  }
+  .act-btn.cls {
+    color: var(--t3);
+  }
+  .act-btn.reopen {
+    color: var(--accent-cyan);
+    border-color: rgba(0, 229, 255, 0.3);
+  }
+  .act-btn.reopen:hover {
+    background: rgba(0, 229, 255, 0.1);
+  }
+
+  /* ── Occurrence Pill ── */
+  .occ-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(244, 63, 94, 0.12);
+    color: #f43f5e;
+  }
+  .occ-pill.one {
+    background: var(--bg-hover);
+    color: var(--t3);
+  }
+
+  .conn-name {
+    font-weight: 600;
+    color: var(--t1);
+    font-size: 13px;
+  }
+  .dest-url {
+    font-size: 11px;
+    color: var(--t3);
+    font-family: var(--font-code);
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .time-text {
+    font-size: 11px;
+    color: var(--t3);
+  }
+
+  .http-code {
+    font-family: var(--font-code);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .http-ok {
+    color: #10b981;
+  }
+  .http-err {
+    color: #f43f5e;
+  }
+  .http-na {
+    color: var(--t3);
+  }
+
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 32px;
+  }
+  .page-header h1 {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--t1);
+    letter-spacing: -0.03em;
+  }
+</style>
+{% endblock %} {% block content %}
+<div class="animate-up">
+  <div class="page-header">
+    <div>
+      <h1>Issues</h1>
+      <p style="color: var(--t3); font-size: 13px; margin-top: 4px">
+        Webhook delivery failures and anomalies
+      </p>
+    </div>
+    <button class="refresh-btn" onclick="loadIssues()">
+      <i data-lucide="refresh-cw" style="width: 13px; height: 13px"></i> Refresh
+    </button>
+  </div>
+
+  <!-- Stats Pills Row -->
+  <div class="issues-stats" id="statsPills">
+    <button
+      class="stat-pill sp-all active"
+      id="pill-all"
+      onclick="switchTab(null)"
+    >
+      <span class="sp-count" id="cnt-all">0</span> All
+    </button>
+    <button
+      class="stat-pill sp-open"
+      id="pill-open"
+      onclick="switchTab('open')"
+    >
+      <span class="sp-dot"></span>
+      <span class="sp-count" id="cnt-open">0</span> Open
+    </button>
+    <button
+      class="stat-pill sp-acknowledged"
+      id="pill-acknowledged"
+      onclick="switchTab('acknowledged')"
+    >
+      <span class="sp-dot"></span>
+      <span class="sp-count" id="cnt-acknowledged">0</span> Acknowledged
+    </button>
+    <button
+      class="stat-pill sp-resolved"
+      id="pill-resolved"
+      onclick="switchTab('resolved')"
+    >
+      <span class="sp-dot"></span>
+      <span class="sp-count" id="cnt-resolved">0</span> Resolved
+    </button>
+    <button
+      class="stat-pill sp-closed"
+      id="pill-closed"
+      onclick="switchTab('closed')"
+    >
+      <span class="sp-dot"></span>
+      <span class="sp-count" id="cnt-closed">0</span> Closed
+    </button>
+  </div>
+
+  <!-- Table Panel -->
+  <div class="glass-panel">
+    <div id="issueTableWrap" style="overflow-x: auto">
+      <!-- filled by JS -->
+    </div>
+  </div>
+</div>
+{% endblock %} {% block extra_js %}
+<script>
+  const PROJECT_ID = "{{ project_id }}";
+  let currentTab = "open";
+  let allCounts = { open: 0, acknowledged: 0, resolved: 0, closed: 0 };
+
+  /* ── helpers ─────────────────────────────── */
+  function fmtDate(iso) {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    return d.toLocaleString(undefined, {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }
+  function typeLabel(t) {
+    const map = {
+      delivery_failure: "Delivery Failure",
+      filtered: "Filtered",
+      destination_error: "Dest Error",
+      no_connections: "No Connections",
+    };
+    return map[t] || t;
+  }
+  function typeCls(t) {
+    if (t === "delivery_failure") return "type-delivery";
+    if (t === "filtered") return "type-filtered";
+    if (t === "no_connections") return "type-no-conn";
+    return "type-dest";
+  }
+  function httpCls(code) {
+    if (!code) return "http-na";
+    return code < 300 ? "http-ok" : "http-err";
+  }
+  function actionBtns(issue) {
+    const s = issue.status;
+    let html = '<div class="action-btns">';
+    if (s === "open")
+      html += `<button class="act-btn ack"    onclick="act(event,${issue.id},'acknowledge')">Acknowledge</button>`;
+    if (s === "open" || s === "acknowledged")
+      html += `<button class="act-btn res" onclick="act(event,${issue.id},'resolve')">Resolve</button>`;
+    if (s !== "closed")
+      html += `<button class="act-btn cls"    onclick="act(event,${issue.id},'close')">Close</button>`;
+    if (s === "closed" || s === "resolved")
+      html += `<button class="act-btn reopen" onclick="act(event,${issue.id},'reopen')">Reopen</button>`;
+    html += "</div>";
+    return html;
+  }
+
+  /* ── render table ────────────────────────── */
+  function renderTable(items) {
+    const wrap = document.getElementById("issueTableWrap");
+    if (!items.length) {
+      wrap.innerHTML = `
+      <div class="empty-state" style="padding: 64px 20px; text-align: center;">
+        <div class="empty-icon" style="margin-bottom: 12px; opacity: 0.5;"><i data-lucide="check-circle-2" style="width: 44px; height: 44px;"></i></div>
+        <h3 style="font-size: 15px; font-weight: 700; color: var(--t1); margin-bottom: 6px;">No issues found</h3>
+        <p style="font-size: 13px; color: var(--t3);">No <strong>${currentTab || "all"}</strong> issues for this project.</p>
+      </div>`;
+      if (window.lucide) lucide.createIcons();
+      return;
+    }
+    let rows = items
+      .map(
+        (i) => `
+    <tr class="clickable-row" onclick="goDetail(${i.id})">
+      <td>
+        <span class="issue-type ${typeCls(i.issue_type)}">${typeLabel(i.issue_type)}</span>
+      </td>
+      <td>
+        <div class="conn-name">${i.connection_name}</div>
+        <div class="dest-url" title="${i.destination_url}">${i.destination_url}</div>
+      </td>
+      <td>
+        <span class="http-code ${httpCls(i.response_status)}">${i.response_status || "—"}</span>
+      </td>
+      <td>
+        <span class="occ-pill ${i.occurrence_count === 1 ? "one" : ""}">${i.occurrence_count}×</span>
+      </td>
+      <td><span class="time-text">${fmtDate(i.last_occurred_at)}</span></td>
+      <td>${actionBtns(i)}</td>
+    </tr>`,
+      )
+      .join("");
+
+    wrap.innerHTML = `
+    <table class="issue-table">
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Connection / Destination</th>
+          <th>HTTP</th>
+          <th>Occurrences</th>
+          <th>Last Seen</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+    if (window.lucide) lucide.createIcons();
+  }
+
+  /* ── fetch issues ────────────────────────── */
+  async function loadIssues() {
+    const wrap = document.getElementById("issueTableWrap");
+    const refreshIcon = document.querySelector(".refresh-btn i");
+    if (refreshIcon) refreshIcon.classList.add("spin-icon");
+
+    try {
+      const statusParam = currentTab ? `status=${currentTab}` : "";
+      const res = await fetch(
+        `/api/projects/${PROJECT_ID}/issues?${statusParam}&per_page=50`,
+      );
+      const data = await res.json();
+      allCounts = data.counts || allCounts;
+      updateCounts();
+      renderTable(data.items || []);
+    } catch (e) {
+      wrap.innerHTML =
+        `<div class="empty-state" style="padding: 40px; text-align: center;"><p style="color:var(--st-bad)">Failed to load issues.</p></div>`;
+    } finally {
+      if (refreshIcon) refreshIcon.classList.remove("spin-icon");
+    }
+  }
+
+  function updateCounts() {
+    const total =
+      (allCounts.open || 0) +
+      (allCounts.acknowledged || 0) +
+      (allCounts.resolved || 0) +
+      (allCounts.closed || 0);
+    document.getElementById("cnt-all").textContent = total;
+    ["open", "acknowledged", "resolved", "closed"].forEach((s) => {
+      document.getElementById("cnt-" + s).textContent = allCounts[s] || 0;
+    });
+  }
+
+  /* ── tab switch ──────────────────────────── */
+  function switchTab(tab) {
+    currentTab = tab;
+    document
+      .querySelectorAll(".stat-pill")
+      .forEach((b) => b.classList.remove("active"));
+    const activePill = document.getElementById("pill-" + (tab || "all"));
+    if (activePill) activePill.classList.add("active");
+    loadIssues();
+  }
+
+  /* ── status actions ──────────────────────── */
+  async function act(e, issueId, action) {
+    e.stopPropagation();
+    try {
+      const res = await fetch(
+        `/api/projects/${PROJECT_ID}/issues/${issueId}/${action}`,
+        { method: "POST" },
+      );
+      if (!res.ok) {
+        const d = await res.json();
+        showToast(d.detail || "Failed", "error");
+        return;
+      }
+      showToast("Issue updated");
+      loadIssues();
+    } catch {
+      showToast("Request failed", "error");
+    }
+  }
+
+  /* ── detail link ─────────────────────────── */
+  function goDetail(issueId) {
+    window.location.href = `/projects/${PROJECT_ID}/issues/${issueId}`;
+  }
+
+  /* ── init ────────────────────────────────── */
+  document.addEventListener("DOMContentLoaded", () => {
+    switchTab("open");
+  });
+</script>
+{% endblock %}

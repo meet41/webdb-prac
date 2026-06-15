@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Join Organization — Hookline</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', path='css/fonts.css') }}" />
+<script src="{{ url_for('static', path='js/lucide.min.js') }}" defer></script>
+
+    <style>
+      /* ═══════════════════════════════════════════════
+       NEXUS DESIGN SYSTEM V2 — Synchronized Core
+    ═══════════════════════════════════════════════ */
+      :root {
+        --bg-app: #050508;
+        --bg-canvas: #0d0d12;
+        --bg-card: #14141b;
+        --bg-hover: #1e1e26;
+
+        --border-soft: rgba(255, 255, 255, 0.04);
+        --border-hard: rgba(255, 255, 255, 0.08);
+        --border-glow: rgba(208, 255, 20, 0.15);
+
+        --t1: #ffffff;
+        --t2: #a1a1aa;
+        --t3: #71717a;
+
+        --accent-main: #d0ff14;
+        --accent-glow: rgba(208, 255, 20, 0.25);
+        --accent-subtle: rgba(208, 255, 20, 0.07);
+        --accent-text: #000000;
+
+        --accent-sec: #9d4edd;
+        --sec-glow: rgba(157, 78, 221, 0.25);
+
+        --st-ok: #10b981;
+        --st-ok-bg: rgba(16, 185, 129, 0.1);
+        --st-bad: #f43f5e;
+        --st-bad-bg: rgba(244, 63, 94, 0.1);
+
+        --shadow-canvas:
+          0 0 60px rgba(0, 0, 0, 0.8), -20px 0 40px rgba(0, 0, 0, 0.4);
+        --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.25);
+        --shadow-glow: 0 0 40px rgba(208, 255, 20, 0.12);
+
+        --trans-spring: 500ms cubic-bezier(0.16, 1, 0.3, 1);
+        --trans-fast: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+
+        --font-ui: "Manrope", sans-serif;
+        --font-code: "IBM Plex Mono", monospace;
+      }
+
+      [data-theme="light"] {
+        --bg-app: #f1f5f9;
+        --bg-canvas: #ffffff;
+        --bg-card: #f8fafc;
+        --bg-hover: #e2e8f0;
+        --border-soft: rgba(15, 23, 42, 0.06);
+        --border-hard: rgba(15, 23, 42, 0.12);
+        --border-glow: rgba(79, 70, 229, 0.15);
+        --t1: #0f172a;
+        --t2: #475569;
+        --t3: #94a3b8;
+        --accent-main: #4f46e5;
+        --accent-glow: rgba(79, 70, 229, 0.2);
+        --accent-subtle: rgba(79, 70, 229, 0.06);
+        --accent-text: #ffffff;
+        --accent-sec: #06b6d4;
+        --sec-glow: rgba(6, 182, 212, 0.2);
+        --shadow-canvas: -10px 0 40px rgba(15, 23, 42, 0.04);
+        --shadow-card: 0 4px 12px rgba(15, 23, 42, 0.06);
+        --shadow-glow: 0 0 40px rgba(79, 70, 229, 0.08);
+      }
+
+      /* ═══════════════════════════════════════════════
+       BASE SETUP
+    ═══════════════════════════════════════════════ */
+      *,
+      *::before,
+      *::after {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html {
+        font-size: 14px;
+      }
+
+      body {
+        font-family: var(--font-ui);
+        background: var(--bg-app);
+        color: var(--t2);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-font-smoothing: antialiased;
+        background-image:
+          radial-gradient(
+            circle at 5% 50%,
+            var(--sec-glow) 0%,
+            transparent 40%
+          ),
+          radial-gradient(
+            circle at 95% 10%,
+            var(--accent-glow) 0%,
+            transparent 30%
+          );
+        background-attachment: fixed;
+        padding: 24px;
+      }
+
+      button {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-family: inherit;
+        color: inherit;
+        outline: none;
+      }
+
+      /* Theme Switcher Toggle Button */
+      .theme-toggle-container {
+        position: absolute;
+        top: 24px;
+        right: 24px;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      /* Brand Logo (Positioned at Top-Left) */
+      .brand-container {
+        position: absolute;
+        top: 24px;
+        left: 24px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        z-index: 100;
+      }
+      .brand-logo {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: linear-gradient(
+          135deg,
+          var(--accent-main),
+          var(--accent-sec)
+        );
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        box-shadow: 0 4px 24px var(--accent-glow);
+      }
+      [data-theme="dark"] .brand-logo {
+        color: #000;
+      }
+      .brand-logo svg {
+        width: 22px;
+        height: 22px;
+        stroke-width: 2.5;
+      }
+      .brand-text {
+        font-size: 22px;
+        font-weight: 800;
+        color: var(--t1);
+        letter-spacing: -0.05em;
+      }
+
+      .icon-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--t2);
+        border: 1px solid var(--border-soft);
+        background: var(--bg-card);
+        transition: var(--trans-fast);
+      }
+      .icon-btn:hover {
+        background: var(--bg-hover);
+        color: var(--t1);
+        border-color: var(--border-hard);
+        transform: translateY(-2px);
+      }
+      .icon-btn svg {
+        width: 20px;
+        height: 20px;
+      }
+
+      /* ═══════════════════════════════════════════════
+       JOIN ORG CENTER PANEL
+    ═══════════════════════════════════════════════ */
+      .join-org-wrapper {
+        width: 100%;
+        max-width: 520px;
+        display: flex;
+        flex-direction: column;
+        animation: formReveal 600ms var(--trans-spring) both;
+      }
+
+      @keyframes formReveal {
+        from {
+          opacity: 0;
+          transform: translateY(24px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      .heading-layout-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        margin-bottom: 12px;
+      }
+
+      /* Icon badge styling */
+      .org-icon-badge {
+        width: 64px;
+        height: 64px;
+        border-radius: 18px;
+        background: linear-gradient(
+          135deg,
+          var(--accent-subtle) 0%,
+          rgba(157, 78, 221, 0.08) 100%
+        );
+        border: 1px solid var(--border-glow);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        box-shadow:
+          0 0 32px var(--accent-glow),
+          var(--shadow-card);
+        animation: iconPulse 3s ease-in-out infinite;
+      }
+
+      @keyframes iconPulse {
+        0%,
+        100% {
+          box-shadow:
+            0 0 32px var(--accent-glow),
+            var(--shadow-card);
+        }
+        50% {
+          box-shadow:
+            0 0 48px var(--accent-glow),
+            0 0 8px var(--border-glow),
+            var(--shadow-card);
+        }
+      }
+
+      .org-icon-badge svg {
+        width: 28px;
+        height: 28px;
+        color: var(--accent-main);
+      }
+
+      /* Heading block adjustments */
+      .org-heading {
+        font-size: 30px;
+        font-weight: 800;
+        color: var(--t1);
+        letter-spacing: -0.04em;
+        line-height: 1.1;
+      }
+
+      .org-heading span {
+        background: linear-gradient(90deg, var(--accent-main), #7bff8a);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .org-subheading {
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--t3);
+        margin-bottom: 32px;
+        line-height: 1.6;
+      }
+
+      /* Form card */
+      .org-form-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-hard);
+        border-radius: 20px;
+        padding: 36px;
+        box-shadow: var(--shadow-card);
+        position: relative;
+        overflow: hidden;
+      }
+
+      /* Decorative top shimmer line */
+      .org-form-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          var(--accent-main) 40%,
+          var(--accent-sec) 70%,
+          transparent 100%
+        );
+        opacity: 0.6;
+      }
+
+      /* Decorative corner glow */
+      .org-form-card::after {
+        content: "";
+        position: absolute;
+        top: -60px;
+        right: -60px;
+        width: 160px;
+        height: 160px;
+        border-radius: 50%;
+        background: var(--accent-glow);
+        filter: blur(40px);
+        pointer-events: none;
+        opacity: 0.4;
+      }
+
+      /* Field group */
+      .field-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+
+      .field-label {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--t2);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .field-label-required {
+        color: var(--accent-main);
+        font-size: 16px;
+        line-height: 1;
+      }
+
+      /* Input wrapper */
+      .input-wrapper {
+        position: relative;
+      }
+
+      .input-prefix-icon {
+        position: absolute;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 18px;
+        height: 18px;
+        color: var(--t3);
+        transition: color var(--trans-fast);
+        pointer-events: none;
+      }
+
+      .field-input {
+        width: 100%;
+        height: 52px;
+        padding: 0 16px 0 48px;
+        background: var(--bg-hover);
+        border: 1px solid var(--border-hard);
+        border-radius: 12px;
+        font-family: var(--font-code);
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--t1);
+        transition:
+          border-color var(--trans-fast),
+          box-shadow var(--trans-fast),
+          background var(--trans-fast);
+        outline: none;
+        letter-spacing: 0.05em;
+      }
+
+      .field-input::placeholder {
+        color: var(--t3);
+        font-weight: 400;
+        font-family: var(--font-ui);
+        letter-spacing: normal;
+      }
+
+      .field-input:focus {
+        border-color: var(--accent-main);
+        background: var(--bg-card);
+        box-shadow:
+          0 0 0 3px var(--accent-glow),
+          inset 0 1px 0 rgba(255, 255, 255, 0.03);
+      }
+
+      .input-wrapper:focus-within .input-prefix-icon {
+        color: var(--accent-main);
+      }
+
+      /* Divider */
+      .form-divider {
+        height: 1px;
+        background: var(--border-soft);
+        margin: 28px 0;
+      }
+
+      /* CTA Button */
+      .btn-join {
+        width: 100%;
+        height: 52px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        background: var(--accent-main);
+        color: var(--accent-text);
+        font-family: var(--font-ui);
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        border-radius: 12px;
+        border: none;
+        cursor: pointer;
+        transition: var(--trans-fast);
+        box-shadow:
+          0 4px 20px var(--accent-glow),
+          0 1px 0 rgba(255, 255, 255, 0.2) inset;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .btn-join::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(255, 255, 255, 0.15) 50%,
+          transparent 100%
+        );
+        transform: translateX(-100%);
+        transition: transform 600ms ease;
+      }
+
+      .btn-join:hover::before {
+        transform: translateX(100%);
+      }
+      .btn-join:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 28px var(--accent-glow);
+        filter: brightness(1.06);
+      }
+
+      .btn-join:active {
+        transform: translateY(0);
+        box-shadow: 0 2px 12px var(--accent-glow);
+      }
+      .btn-join svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      /* Loading state */
+      .btn-join.loading {
+        pointer-events: none;
+        filter: brightness(0.85);
+      }
+      .btn-join.loading .btn-label {
+        opacity: 0;
+      }
+
+      .btn-join .spinner {
+        display: none;
+        width: 18px;
+        height: 18px;
+        border: 2px solid rgba(0, 0, 0, 0.2);
+        border-top-color: #000;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        position: absolute;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .btn-join.loading .spinner {
+        display: block;
+      }
+      .btn-join.loading svg.btn-icon-arrow {
+        display: none;
+      }
+
+      /* Success state overlay */
+      .success-overlay {
+        position: absolute;
+        inset: 0;
+        background: var(--bg-card);
+        border-radius: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 400ms ease;
+        z-index: 10;
+      }
+
+      .success-overlay.show {
+        opacity: 1;
+        pointer-events: all;
+      }
+
+      .success-check {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: var(--st-ok-bg);
+        border: 1px solid var(--st-ok);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 0 32px rgba(16, 185, 129, 0.3);
+        animation: successPop 500ms var(--trans-spring) both;
+      }
+
+      @keyframes successPop {
+        from {
+          transform: scale(0.5);
+          opacity: 0;
+        }
+        to {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      .success-check svg {
+        width: 28px;
+        height: 28px;
+        color: var(--st-ok);
+      }
+      .success-title {
+        font-size: 20px;
+        font-weight: 800;
+        color: var(--t1);
+        letter-spacing: -0.03em;
+      }
+      .success-desc {
+        font-size: 14px;
+        color: var(--t3);
+        font-weight: 500;
+        text-align: center;
+      }
+
+      /* Error shake animation */
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        20% {
+          transform: translateX(-8px);
+        }
+        40% {
+          transform: translateX(8px);
+        }
+        60% {
+          transform: translateX(-5px);
+        }
+        80% {
+          transform: translateX(5px);
+        }
+      }
+      .shake {
+        animation: shake 400ms ease;
+      }
+
+      /* Validation error */
+      .field-error {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--st-bad);
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 6px;
+        opacity: 0;
+        height: 0;
+        overflow: hidden;
+        transition:
+          opacity var(--trans-fast),
+          height var(--trans-fast);
+      }
+      .field-error.visible {
+        opacity: 1;
+        height: 20px;
+      }
+      .field-error svg {
+        width: 13px;
+        height: 13px;
+      }
+
+      /* Char counter */
+      .char-counter {
+        font-family: var(--font-code);
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--t3);
+        text-align: right;
+        margin-top: 6px;
+        transition: color var(--trans-fast);
+      }
+      .char-counter.complete {
+        color: var(--accent-main);
+      }
+
+            .btn-logout-ctrl {
+        height: 44px;
+        padding: 0 16px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--st-bad);
+        border: 1px solid rgba(244, 63, 94, 0.15);
+        background: var(--st-bad-bg);
+        transition: var(--trans-fast);
+      }
+      .btn-logout-ctrl:hover {
+        filter: brightness(1.1);
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-card);
+      }
+      .btn-logout-ctrl svg {
+        width: 16px;
+        height: 16px;
+      }
+
+    </style>
+  </head>
+  <body>
+    <div class="brand-container">
+      <div class="brand-logo">
+        <i data-lucide="webhook"></i>
+      </div>
+      <div class="brand-text">SimpHook</div>
+    </div>
+
+    <div class="theme-toggle-container">
+      <form action="/auth/logout" method="POST" style="display: inline-block">
+        <button type="submit" class="btn-logout-ctrl">
+          <i data-lucide="log-out"></i>
+          <span>Logout</span>
+        </button>
+      </form>
+      <button class="icon-btn" onclick="goBack()"
+  aria-label="Go Back"
+  title="Go Back"
+>
+  <i data-lucide="arrow-left"></i>
+      <button
+        class="icon-btn"
+        onclick="toggleTheme()"
+        aria-label="Toggle Theme"
+      >
+        <i data-lucide="moon" id="themeIc"></i>
+      </button>
+    </div>
+
+    <div class="join-org-wrapper">
+      <div class="heading-layout-wrapper">
+        <div class="org-icon-badge">
+          <i data-lucide="users-2"></i>
+        </div>
+
+        <h1 class="org-heading">Join an <span>Organization</span></h1>
+      </div>
+
+      <p class="org-subheading"></p>
+
+      <div class="org-form-card" id="formCard">
+        <div class="success-overlay" id="successOverlay">
+          <div class="success-check">
+            <i data-lucide="check"></i>
+          </div>
+          <div class="success-title">Join Request Sent Successfully!</div>
+          <div class="success-desc">
+            Request sent! Redirecting to your dashboard…
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="inviteCode">
+            Organization Invite Code
+            <span class="field-label-required" aria-hidden="true">*</span>
+          </label>
+          <div class="input-wrapper">
+            <i data-lucide="ticket" class="input-prefix-icon"></i>
+            <input
+              id="inviteCode"
+              class="field-input"
+              type="text"
+              placeholder="ORG-XXXXX"
+              maxlength="10"
+              autocomplete="off"
+              autofocus
+              oninput="handleCodeInput(this)"
+              onkeydown="handleEnter(event)"
+            />
+          </div>
+          <div class="char-counter" id="charCounter">0 / 9</div>
+          <div class="field-error" id="codeError">
+            <i data-lucide="alert-circle"></i>
+            <span id="codeErrorMsg"
+              >Invite token format verification error occurred</span
+            >
+          </div>
+        </div>
+
+        <div class="form-divider"></div>
+
+        <button class="btn-join" id="joinBtn" onclick="handleJoin()">
+          <div class="spinner"></div>
+          <i data-lucide="arrow-right-to-line" class="btn-icon-arrow"></i>
+          <span class="btn-label">Join Organization</span>
+        </button>
+      </div>
+    </div>
+
+    <script>
+      /* ── Init icons ── */
+      document.addEventListener("DOMContentLoaded", () => {
+        if (window.lucide) lucide.createIcons();
+        const input = document.getElementById("inviteCode");
+        if (input) {
+          input.value = "ORG-";
+          handleCodeInput(input);
+        }
+      });
+
+      /* ── Theme ── */
+      function toggleTheme() {
+        const html = document.documentElement;
+        const next = html.dataset.theme === "dark" ? "light" : "dark";
+        html.dataset.theme = next;
+        localStorage.setItem("nexus-theme", next);
+        const ic = document.getElementById("themeIc");
+        if (ic)
+          ic.setAttribute("data-lucide", next === "dark" ? "moon" : "sun");
+        if (window.lucide) lucide.createIcons();
+      }
+
+      (function () {
+        const t = localStorage.getItem("nexus-theme") || "dark";
+        document.documentElement.dataset.theme = t;
+        const ic = document.getElementById("themeIc");
+        if (ic) ic.setAttribute("data-lucide", t === "dark" ? "moon" : "sun");
+      })();
+
+      /* ── Format Mask Handling for ORG-XXXXX ── */
+      function handleCodeInput(input) {
+        let cursorPosition = input.selectionStart;
+        let originalLength = input.value.length;
+
+        let rawCleanString = input.value
+          .toUpperCase()
+          .replace(/[^A-Z0-9]/g, "");
+
+        if (!rawCleanString.startsWith("ORG") && rawCleanString.length > 0) {
+          if ("ORG".startsWith(rawCleanString)) {
+            rawCleanString = "ORG";
+          } else {
+            rawCleanString = "ORG" + rawCleanString;
+          }
+        }
+
+        let formattedCode = "ORG-";
+        let variablePart = rawCleanString.substring(3);
+
+        if (variablePart.length > 5) {
+          variablePart = variablePart.substring(0, 5);
+        }
+
+        formattedCode += variablePart;
+        input.value = formattedCode;
+
+        let newLength = formattedCode.length;
+        cursorPosition = cursorPosition + (newLength - originalLength);
+        if (cursorPosition < 4) cursorPosition = 4;
+        input.setSelectionRange(cursorPosition, cursorPosition);
+
+        const currentLength = formattedCode.length;
+        const counter = document.getElementById("charCounter");
+        counter.textContent = `${currentLength} / 9`;
+        counter.classList.toggle("complete", currentLength === 9);
+
+        if (currentLength > 4) hideError();
+      }
+
+      function handleEnter(e) {
+        if (e.key === "Enter") handleJoin();
+      }
+
+      /* ── Show / hide error ── */
+      function showError(msg) {
+        const err = document.getElementById("codeError");
+        document.getElementById("codeErrorMsg").textContent = msg;
+        err.classList.add("visible");
+
+        const input = document.getElementById("inviteCode");
+        input.classList.remove("shake");
+        void input.offsetWidth;
+        input.classList.add("shake");
+        input.style.borderColor = "var(--st-bad)";
+        input.style.boxShadow = "0 0 0 3px rgba(244,63,94,0.2)";
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function hideError() {
+        document.getElementById("codeError").classList.remove("visible");
+        const input = document.getElementById("inviteCode");
+        input.style.borderColor = "";
+        input.style.boxShadow = "";
+      }
+
+      /* ── Submit validation handler ── */
+      async function handleJoin() {
+        const input = document.getElementById("inviteCode");
+        const fullCodeValue = input.value.trim();
+
+        if (fullCodeValue === "ORG-") {
+          showError("Organization verification invite code is required");
+          input.focus();
+          return;
+        }
+
+        if (fullCodeValue.length < 9) {
+          showError(
+            "Incomplete code! Form needs 5 random characters after ORG-",
+          );
+          input.focus();
+          return;
+        }
+
+        const btn = document.getElementById("joinBtn");
+        btn.classList.add("loading");
+
+        try {
+          const response = await fetch("/api/organization/join", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ organization_code: fullCodeValue }),
+          });
+
+          if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.detail || "Failed to join organization");
+          }
+
+          const result = await response.json();
+
+          const overlay = document.getElementById("successOverlay");
+          overlay.classList.add("show");
+          if (window.lucide) lucide.createIcons();
+
+          setTimeout(() => {
+            window.location.href = `/api/dashboard/member`;
+          }, 2500);
+        } catch (error) {
+          showError(error.message);
+        } finally {
+          btn.classList.remove("loading");
+        }
+      }
+        function goBack() {
+  if (document.referrer) {
+    window.history.back();
+  } else {
+    window.location.href = '/';
+  }
+}
+s
+    </script>
+  </body>
+</html>

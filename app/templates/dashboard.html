@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard — Hookline{% endblock %}
+
+{% block nav_dashboard %}active{% endblock %}
+{% block page_name %}Command Center{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Command Center</h1>
+    <p class="page-subtitle">Real-time overview of your webhook infrastructure and routing logic.</p>
+  </div>
+  <div style="display: flex; gap: 16px;">
+    <button class="btn btn-secondary"><i data-lucide="sliders-horizontal"></i> Filters</button>
+    <button class="btn btn-primary"><i data-lucide="zap"></i> Create Endpoint</button>
+  </div>
+</div>
+
+<div class="grid-4">
+  <div class="stat-card">
+    <div class="stat-icon"><i data-lucide="activity"></i></div>
+    <div class="stat-label">Total Events (24h)</div>
+    <div class="stat-value">142,891</div>
+    <div class="stat-change trend-pos"><i data-lucide="trending-up" style="width:14px"></i> +12.4%</div>
+    <svg class="stat-sparkline" viewBox="0 0 100 30" preserveAspectRatio="none"><path d="M0,30 L10,20 L20,25 L30,10 L40,15 L50,5 L60,20 L70,10 L80,15 L90,0 L100,10 L100,30 Z" fill="var(--accent-main)" opacity="0.1"/></svg>
+  </div>
+  
+  <div class="stat-card">
+    <div class="stat-icon"><i data-lucide="check-circle-2"></i></div>
+    <div class="stat-label">Delivery Success</div>
+    <div class="stat-value">99.74%</div>
+    <div class="stat-change trend-pos"><i data-lucide="trending-up" style="width:14px"></i> +0.2%</div>
+  </div>
+  
+  <div class="stat-card">
+    <div class="stat-icon" style="color: var(--st-bad);"><i data-lucide="x-octagon"></i></div>
+    <div class="stat-label">Dropped Packets</div>
+    <div class="stat-value">430</div>
+    <div class="stat-change trend-neg"><i data-lucide="trending-down" style="width:14px"></i> -5.1%</div>
+  </div>
+  
+  <div class="stat-card">
+    <div class="stat-icon" style="color: var(--st-info);"><i data-lucide="zap"></i></div>
+    <div class="stat-label">Mean Latency</div>
+    <div class="stat-value">84ms</div>
+    <div class="stat-change trend-pos" style="background: rgba(59, 130, 246, 0.1); color: var(--st-info); border-color: rgba(59, 130, 246, 0.2);"><i data-lucide="check" style="width:14px"></i> Optimal</div>
+  </div>
+</div>
+
+<div class="grid-layout">
+  
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <div class="live-wrapper">
+          <div class="live-ping"></div>
+          <div class="live-indicator"></div>
+        </div> 
+        Live Ingress Stream
+      </div>
+      <button class="icon-btn" style="width:36px;height:36px;border:none;background:transparent;"><i data-lucide="more-horizontal"></i></button>
+    </div>
+    
+    <div class="data-row d-head">
+      <span>Trace ID</span>
+      <span>Origin Source</span>
+      <span>Method</span>
+      <span>Status</span>
+    </div>
+    
+    <div class="data-row">
+      <div>
+        <span class="cell-id">evt_01HX9K2A9M</span>
+        <span class="cell-meta">Just now • 72ms</span>
+      </div>
+      <span class="cell-text"><i data-lucide="credit-card" style="width:16px;color:var(--t3);"></i> Stripe Billing</span>
+      <div><span class="tag-method tag-post">POST</span></div>
+      <div>
+        <span class="status-badge ok"><div class="status-dot"></div> 200 OK</span>
+      </div>
+    </div>
+
+    <div class="data-row">
+      <div>
+        <span class="cell-id">evt_01HX9K1B8L</span>
+        <span class="cell-meta">5 mins ago • 1204ms</span>
+      </div>
+      <span class="cell-text"><i data-lucide="github" style="width:16px;color:var(--t3);"></i> GitHub Enterprise</span>
+      <div><span class="tag-method tag-post">POST</span></div>
+      <div>
+        <span class="status-badge err"><div class="status-dot"></div> 500 ERR</span>
+      </div>
+    </div>
+
+    <div class="data-row">
+      <div>
+        <span class="cell-id">evt_01HX9JZC7K</span>
+        <span class="cell-meta">8 mins ago • 88ms</span>
+      </div>
+      <span class="cell-text"><i data-lucide="shopping-cart" style="width:16px;color:var(--t3);"></i> Shopify Storefront</span>
+      <div><span class="tag-method tag-post">POST</span></div>
+      <div>
+        <span class="status-badge ok"><div class="status-dot"></div> 201 CREATED</span>
+      </div>
+    </div>
+    
+     <div class="data-row">
+      <div>
+        <span class="cell-id">evt_01HX9MQP9X</span>
+        <span class="cell-meta">12 mins ago • 45ms</span>
+      </div>
+      <span class="cell-text"><i data-lucide="message-square" style="width:16px;color:var(--t3);"></i> Slack Gateway</span>
+      <div><span class="tag-method tag-get">GET</span></div>
+      <div>
+        <span class="status-badge ok"><div class="status-dot"></div> 200 OK</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Active Topologies</div>
+    </div>
+    <div class="arch-diagram">
+      
+      <div class="node-track">
+        <div class="node">
+          <div class="node-icon"><i data-lucide="credit-card"></i></div> Stripe
+        </div>
+        <div class="connector"><div class="stream-active"></div></div>
+        <div class="node">
+          <div class="node-icon"><i data-lucide="database"></i></div> Orders DB
+        </div>
+      </div>
+
+      <div class="node-track">
+        <div class="node">
+          <div class="node-icon"><i data-lucide="github"></i></div> GitHub
+        </div>
+        <div class="connector"><div class="stream-active stream-error"></div></div>
+        <div class="node" style="border-color: var(--st-bad);">
+          <div class="node-icon"><i data-lucide="server" style="color:var(--st-bad);"></i></div> CI Node
+        </div>
+      </div>
+      
+      <div class="node-track">
+        <div class="node">
+          <div class="node-icon"><i data-lucide="shopping-cart"></i></div> Shopify
+        </div>
+        <div class="connector"><div class="stream-active" style="animation-delay: 0.5s;"></div></div>
+        <div class="node">
+          <div class="node-icon"><i data-lucide="bar-chart-2"></i></div> Analytics
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}

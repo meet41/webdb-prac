@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_name %}Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+  .no-org-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-width: 560px;
+    margin: 60px auto 0;
+    align-items: center;
+    text-align: center;
+  }
+  .no-org-icon {
+    width: 72px; height: 72px; border-radius: 20px;
+    background: rgba(208, 255, 20, 0.06);
+    border: 1px solid rgba(208, 255, 20, 0.15);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .no-org-icon svg { width: 32px; height: 32px; color: var(--accent-main); opacity: 0.7; }
+  .no-org-heading { font-size: 26px; font-weight: 800; color: var(--t1); letter-spacing: -0.04em; }
+  .no-org-sub { font-size: 14px; color: var(--t3); line-height: 1.7; max-width: 420px; }
+  .no-org-card {
+    width: 100%; background: var(--bg-card);
+    border: 1px solid var(--border-soft); border-radius: 20px;
+    padding: 32px; display: flex; flex-direction: column; gap: 20px;
+    position: relative; overflow: hidden;
+  }
+  .no-org-card::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent-main), transparent);
+  }
+  .no-org-card-title { font-size: 15px; font-weight: 800; color: var(--t1); display: flex; align-items: center; gap: 10px; }
+  .no-org-card-title svg { width: 18px; height: 18px; color: var(--accent-main); }
+  .no-org-card-desc { font-size: 13px; color: var(--t3); line-height: 1.6; }
+  .btn-join {
+    height: 44px; padding: 0 28px; border-radius: 12px; font-size: 14px; font-weight: 700;
+    background: var(--accent-main); color: var(--accent-text); border: none; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+    transition: transform 0.15s, box-shadow 0.15s; box-shadow: 0 4px 16px var(--accent-glow);
+  }
+  .btn-join:hover { transform: translateY(-2px); box-shadow: 0 8px 24px var(--accent-glow); }
+  .btn-create {
+    height: 44px; padding: 0 24px; border-radius: 12px; font-size: 14px; font-weight: 700;
+    background: var(--bg-hover); color: var(--t1); border: 1px solid var(--border-hard);
+    cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+    transition: background 0.15s;
+  }
+  .btn-create:hover { background: var(--bg-card); border-color: var(--t3); }
+  .divider { display: flex; align-items: center; gap: 12px; width: 100%; }
+  .divider hr { flex: 1; border: none; border-top: 1px solid var(--border-soft); }
+  .divider span { font-size: 11px; font-weight: 600; color: var(--t3); text-transform: uppercase; letter-spacing: 0.1em; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="no-org-wrap">
+
+  <div class="no-org-icon">
+    <i data-lucide="building-2"></i>
+  </div>
+
+  <div>
+    <div class="no-org-heading">You're not part of an organization</div>
+    <p class="no-org-sub" style="margin-top: 10px;">
+      {% if org_deleted %}
+        The organization <strong style="color: var(--t1);">{{ removed_from_org }}</strong> has been deleted.
+        Join a new organization using an invite code.
+      {% elif removed %}
+        You have been removed from <strong style="color: var(--t1);">{{ removed_from_org }}</strong>.
+        Join a new organization using an invite code.
+      {% else %}
+        You don't belong to any organization. Join one using an invite code.
+      {% endif %}
+    </p>
+  </div>
+
+  <div class="no-org-card">
+    <div class="no-org-card-title">
+      <i data-lucide="log-in"></i>
+      Join an organization
+    </div>
+    <p class="no-org-card-desc">
+      Got an invite code? Enter it on the join page and your request will be sent to the organization owner for approval.
+    </p>
+    <div>
+      <a href="/api/organization/join" class="btn-join">
+        <i data-lucide="arrow-right-to-line"></i>
+        Join Organization
+      </a>
+    </div>
+  </div>
+
+  <!-- <div class="divider">
+    <hr /><span>or</span><hr />
+  </div> -->
+<!-- 
+  <div style="text-align: center;">
+    <p style="font-size: 13px; color: var(--t3); margin-bottom: 14px;">Want to start fresh with your own workspace?</p>
+    <a href="/api/organization/create" class="btn-create">
+      <i data-lucide="plus"></i>
+      Create Organization
+    </a>
+  </div> -->
+
+</div>
+{% endblock %}

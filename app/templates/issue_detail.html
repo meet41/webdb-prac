@@ -1,0 +1,484 @@
+{% extends "base.html" %} {% block title %}Issue Detail{% endblock %} {% block
+page_name %}Issue Detail{% endblock %} {% block nav_issues %}active{% endblock
+%} {% block extra_css %}
+<style>
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--t3);
+    font-size: 13px;
+    text-decoration: none;
+    margin-bottom: 20px;
+    transition: color 0.2s;
+  }
+  .back-link:hover {
+    color: var(--t1);
+  }
+
+  .issue-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 28px;
+  }
+  .issue-title-block h2 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--t1);
+    margin-bottom: 8px;
+  }
+
+  .status-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .s-open {
+    background: rgba(244, 63, 94, 0.12);
+    color: #f43f5e;
+    border: 1px solid rgba(244, 63, 94, 0.3);
+  }
+  .s-acknowledged {
+    background: rgba(245, 158, 11, 0.12);
+    color: #f59e0b;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+  }
+  .s-resolved {
+    background: rgba(16, 185, 129, 0.12);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+  .s-closed {
+    background: var(--bg-hover);
+    color: var(--t3);
+    border: 1px solid var(--glass-border);
+  }
+
+  .issue-type {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .type-delivery {
+    background: rgba(244, 63, 94, 0.12);
+    color: #f43f5e;
+  }
+  .type-filtered {
+    background: rgba(245, 158, 11, 0.12);
+    color: #f59e0b;
+  }
+  .type-dest {
+    background: rgba(157, 78, 221, 0.12);
+    color: #9d4edd;
+  }
+  .type-no-conn {
+    background: rgba(100, 116, 139, 0.12);
+    color: #64748b;
+  }
+
+  .action-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .act-btn {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--glass-border);
+    background: var(--bg-hover);
+    color: var(--t2);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .act-btn:hover {
+    color: var(--t1);
+    border-color: var(--t3);
+  }
+  .act-btn.ack {
+    color: #f59e0b;
+    border-color: rgba(245, 158, 11, 0.3);
+  }
+  .act-btn.ack:hover {
+    background: rgba(245, 158, 11, 0.1);
+  }
+  .act-btn.res {
+    color: #10b981;
+    border-color: rgba(16, 185, 129, 0.3);
+  }
+  .act-btn.res:hover {
+    background: rgba(16, 185, 129, 0.1);
+  }
+  .act-btn.reopen {
+    color: var(--accent-cyan);
+    border-color: rgba(0, 229, 255, 0.3);
+  }
+  .act-btn.reopen:hover {
+    background: rgba(0, 229, 255, 0.1);
+  }
+
+  /* Detail cards */
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 700px) {
+    .detail-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .detail-card {
+    background: var(--bg-card);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .detail-card-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--t3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 14px;
+  }
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    gap: 12px;
+  }
+  .detail-row:last-child {
+    border-bottom: none;
+  }
+  .detail-label {
+    font-size: 12px;
+    color: var(--t3);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .detail-value {
+    font-size: 12px;
+    color: var(--t1);
+    font-weight: 600;
+    text-align: right;
+    word-break: break-all;
+  }
+
+  .http-badge {
+    font-family: var(--font-code);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 6px;
+  }
+  .http-ok {
+    background: rgba(16, 185, 129, 0.12);
+    color: #10b981;
+  }
+  .http-err {
+    background: rgba(244, 63, 94, 0.12);
+    color: #f43f5e;
+  }
+  .http-na {
+    background: var(--bg-hover);
+    color: var(--t3);
+  }
+
+  .error-box {
+    background: rgba(244, 63, 94, 0.06);
+    border: 1px solid rgba(244, 63, 94, 0.2);
+    border-radius: 10px;
+    padding: 16px;
+    font-size: 13px;
+    color: #fca5a5;
+    line-height: 1.6;
+    font-family: var(--font-code);
+    margin-top: 4px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .occ-number {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--t1);
+  }
+  .occ-label {
+    font-size: 12px;
+    color: var(--t3);
+    margin-top: 2px;
+  }
+
+  .event-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--accent-cyan);
+    font-size: 12px;
+    text-decoration: none;
+    font-family: var(--font-code);
+  }
+  .event-link:hover {
+    text-decoration: underline;
+  }
+</style>
+{% endblock %} {% block content %}
+<div class="animate-up" id="issueContent" style="display: none">
+  <a href="/projects/{{ project_id }}/issues" class="back-link">
+    <i data-lucide="arrow-left" style="width: 14px; height: 14px"></i> Back to
+    Issues
+  </a>
+
+  <div class="issue-header">
+    <div class="issue-title-block">
+      <h2 id="issueTitle">—</h2>
+      <div class="status-row">
+        <span class="status-badge" id="statusBadge">—</span>
+        <span class="issue-type" id="typeBadge">—</span>
+        <span style="font-size: 12px; color: var(--t3)" id="occSummary"></span>
+      </div>
+    </div>
+    <div class="action-bar" id="actionBar"></div>
+  </div>
+
+  <!-- Details Grid -->
+  <div class="detail-grid">
+    <!-- Connection & Destination -->
+    <div class="detail-card">
+      <div class="detail-card-title">Connection Info</div>
+      <div class="detail-row">
+        <span class="detail-label">Connection</span>
+        <span class="detail-value" id="dConnName">—</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Destination URL</span>
+        <span
+          class="detail-value"
+          id="dDestUrl"
+          style="max-width: 200px; overflow: hidden; text-overflow: ellipsis"
+          >—</span
+        >
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">HTTP Status</span>
+        <span class="detail-value" id="dHttpStatus">—</span>
+      </div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="detail-card">
+      <div class="detail-card-title">Timeline</div>
+      <div class="detail-row">
+        <span class="detail-label">First Occurred</span>
+        <span class="detail-value" id="dFirst">—</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Last Occurred</span>
+        <span class="detail-value" id="dLast">—</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Acknowledged</span>
+        <span class="detail-value" id="dAck">—</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Resolved</span>
+        <span class="detail-value" id="dRes">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Occurrences -->
+  <div class="detail-card" style="margin-bottom: 20px">
+    <div class="detail-card-title">Occurrences</div>
+    <div style="display: flex; align-items: flex-end; gap: 6px">
+      <span class="occ-number" id="dOcc">1</span>
+      <span class="occ-label">times on this connection</span>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div class="detail-card" style="margin-bottom: 20px" id="errorSection">
+    <div class="detail-card-title">Error Details</div>
+    <div class="error-box" id="dError">—</div>
+  </div>
+
+  <!-- Linked Event -->
+  <div class="detail-card">
+    <div class="detail-card-title">Source Event</div>
+    <div class="detail-row">
+      <span class="detail-label">Event ID</span>
+      <a class="event-link" id="dEventLink" href="#" target="_blank">
+        <i data-lucide="external-link" style="width: 12px; height: 12px"></i>
+        <span id="dEventId">—</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<div id="loadingState" class="empty-state">
+  <div class="empty-icon"><i data-lucide="loader"></i></div>
+  <p>Loading issue…</p>
+</div>
+{% endblock %} {% block extra_js %}
+<script>
+  const PROJECT_ID = "{{ project_id }}";
+  const ISSUE_ID = "{{ issue_id }}";
+  let issueData = null;
+
+  function fmtDate(iso) {
+    if (!iso) return "—";
+    return new Date(iso).toLocaleString(undefined, {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }
+  function typeLabel(t) {
+    return (
+      {
+        delivery_failure: "Delivery Failure",
+        filtered: "Event Filtered",
+        destination_error: "Destination Error",
+        no_connections: "No Active Connections",
+      }[t] || t
+    );
+  }
+  function typeCls(t) {
+    if (t === "delivery_failure") return "type-delivery";
+    if (t === "filtered") return "type-filtered";
+    if (t === "no_connections") return "type-no-conn";
+    return "type-dest";
+  }
+  function httpCls(code) {
+    if (!code) return "http-na";
+    return code < 300 ? "http-ok" : "http-err";
+  }
+
+  function renderIssue(i) {
+    document.getElementById("issueTitle").textContent = i.connection_name
+      ? `${typeLabel(i.issue_type)} — ${i.connection_name}`
+      : typeLabel(i.issue_type);
+
+    const sb = document.getElementById("statusBadge");
+    sb.textContent = i.status.charAt(0).toUpperCase() + i.status.slice(1);
+    sb.className = `status-badge s-${i.status}`;
+
+    const tb = document.getElementById("typeBadge");
+    tb.textContent = typeLabel(i.issue_type);
+    tb.className = `issue-type ${typeCls(i.issue_type)}`;
+
+    document.getElementById("occSummary").textContent =
+      `${i.occurrence_count} occurrence${i.occurrence_count !== 1 ? "s" : ""}`;
+
+    // Connection info
+    document.getElementById("dConnName").textContent = i.connection_name || "—";
+    document.getElementById("dDestUrl").textContent = i.destination_url || "—";
+    document.getElementById("dDestUrl").title = i.destination_url || "";
+
+    const hsBadge = document.getElementById("dHttpStatus");
+    hsBadge.innerHTML = `<span class="http-badge ${httpCls(i.response_status)}">${i.response_status || "N/A"}</span>`;
+
+    // Timeline
+    document.getElementById("dFirst").textContent = fmtDate(
+      i.first_occurred_at,
+    );
+    document.getElementById("dLast").textContent = fmtDate(i.last_occurred_at);
+    document.getElementById("dAck").textContent = fmtDate(i.acknowledged_at);
+    document.getElementById("dRes").textContent = fmtDate(i.resolved_at);
+
+    // Occurrences
+    document.getElementById("dOcc").textContent = i.occurrence_count;
+
+    // Error
+    if (i.error_message) {
+      document.getElementById("dError").textContent = i.error_message;
+    } else {
+      document.getElementById("errorSection").style.display = "none";
+    }
+
+    // Event link
+    document.getElementById("dEventId").textContent = i.event_id;
+    document.getElementById("dEventLink").href =
+      `/projects/${PROJECT_ID}/sources/${i.source_id}/requests`;
+
+    // Action bar
+    renderActions(i);
+  }
+
+  function renderActions(i) {
+    const bar = document.getElementById("actionBar");
+    let html = "";
+    const s = i.status;
+    if (s === "open")
+      html += `<button class="act-btn ack"    onclick="act('acknowledge')">Acknowledge</button>`;
+    if (s === "open" || s === "acknowledged")
+      html += `<button class="act-btn res"    onclick="act('resolve')">Resolve</button>`;
+    if (s !== "closed")
+      html += `<button class="act-btn cls"    onclick="act('close')">Close</button>`;
+    if (s === "closed" || s === "resolved")
+      html += `<button class="act-btn reopen" onclick="act('reopen')">Reopen</button>`;
+    bar.innerHTML = html;
+  }
+
+  async function act(action) {
+    try {
+      const res = await fetch(
+        `/api/projects/${PROJECT_ID}/issues/${ISSUE_ID}/${action}`,
+        { method: "POST" },
+      );
+      if (!res.ok) {
+        const d = await res.json();
+        showToast(d.detail || "Failed", "error");
+        return;
+      }
+      showToast("Issue updated");
+      await loadIssue();
+    } catch {
+      showToast("Request failed", "error");
+    }
+  }
+
+  async function loadIssue() {
+    try {
+      const res = await fetch(`/api/projects/${PROJECT_ID}/issues/${ISSUE_ID}`);
+      if (!res.ok) throw new Error();
+      issueData = await res.json();
+      document.getElementById("loadingState").style.display = "none";
+      document.getElementById("issueContent").style.display = "block";
+      renderIssue(issueData);
+      if (window.lucide) lucide.createIcons();
+    } catch {
+      document.getElementById("loadingState").innerHTML =
+        `<div class="empty-state"><div class="empty-icon"><i data-lucide="alert-triangle"></i></div><h3>Issue not found</h3></div>`;
+      if (window.lucide) lucide.createIcons();
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", loadIssue);
+</script>
+{% endblock %}

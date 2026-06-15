@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Project Members{% endblock %}
+{% block nav_projects %}active{% endblock %}
+{% block page_name %}Project Members{% endblock %}
+
+{% block extra_css %}
+<style>
+  .members-card {
+    background: var(--bg-card); border: 1px solid var(--border-hard);
+    border-radius: 20px; padding: 40px; box-shadow: var(--shadow-card);
+    max-width: 900px; margin: 0 auto;
+  }
+
+  .members-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--border-soft);
+  }
+  .members-title { font-size: 24px; font-weight: 800; color: var(--t1); display: flex; align-items: center; gap: 12px; }
+  .members-title i { color: var(--accent-main); }
+  
+  .table-wrapper {
+    background: var(--bg-canvas); border: 1px solid var(--border-soft); border-radius: 12px; overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; text-align: left; }
+  th { 
+    padding: 16px 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; 
+    letter-spacing: 0.1em; color: var(--t3); background: rgba(255,255,255,0.02);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  td { padding: 16px 20px; border-bottom: 1px solid var(--border-soft); font-size: 14px; font-weight: 500; color: var(--t2); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg-hover); color: var(--t1); }
+  
+  .id-col { font-family: var(--font-code); color: var(--t3); }
+  .name-col { font-weight: 700; color: var(--t1); display: flex; align-items: center; gap: 12px; }
+  .role-col { text-transform: capitalize; }
+  
+  .role-badge {
+    padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .role-admin { background: rgba(157,78,221,0.1); color: var(--accent-sec); border: 1px solid rgba(157,78,221,0.2); }
+  .role-dev { background: var(--st-ok-bg); color: var(--st-ok); border: 1px solid rgba(16,185,129,0.2); }
+
+  .empty-members {
+    padding: 40px; text-align: center; color: var(--t3); font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="members-card">
+  <div class="members-header">
+    <h2 class="members-title">
+      <i data-lucide="users"></i> <span>{{ project_name }}</span> Members
+    </h2>
+    <a href="/api/organization/{{ organization_id }}/dashboard" class="btn btn-secondary" style="height: 36px; font-size: 12px;">
+      <i data-lucide="arrow-left"></i> Back to Dashboard
+    </a>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 80px;">ID</th>
+          <th>User Name</th>
+          <th style="width: 150px;">Role</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if members %}
+          {% for member in members %}
+          <tr>
+            <td class="id-col">#{{ member.user_id }}</td>
+            <td class="name-col">
+              <div style="width: 32px; height: 32px; border-radius: 8px; background: var(--bg-hover); display: flex; align-items: center; justify-content: center; font-size: 12px; border: 1px solid var(--border-soft);">
+                {{ member.name[0] | upper }}
+              </div>
+              {{ member.name }}
+            </td>
+            <td>
+              {% if member.role.lower() == 'admin' %}
+              <span class="role-badge role-admin">
+                <i data-lucide="shield" style="width: 12px; height: 12px;"></i> {{ member.role }}
+              </span>
+              {% else %}
+              <span class="role-badge role-dev">
+                <i data-lucide="code" style="width: 12px; height: 12px;"></i> {{ member.role }}
+              </span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="3">
+              <div class="empty-members">
+                <i data-lucide="ghost" style="width: 32px; height: 32px;"></i>
+                <p>No members assigned to this project yet.</p>
+              </div>
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    if (window.lucide) lucide.createIcons();
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,812 @@
+{% extends "base.html" %} {% block title %}My Profile{% endblock %} {% block
+nav_profile %}active{% endblock %} {% block page_name %}My Profile{% endblock %} {% block extra_css %}
+<style>
+  /* ── Page layout ── */
+  .profile-page {
+    max-width: 760px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* ── Hero card ── */
+  .profile-hero {
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 20px;
+    padding: 32px 36px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .profile-hero::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(
+      90deg,
+      var(--accent-main),
+      var(--accent-sec),
+      transparent
+    );
+  }
+  .profile-hero::after {
+    content: "";
+    position: absolute;
+    top: -60px;
+    right: -40px;
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    background: var(--accent-glow);
+    filter: blur(60px);
+    pointer-events: none;
+    opacity: 0.3;
+  }
+  .avatar-ring {
+    position: relative;
+    flex-shrink: 0;
+  }
+  .avatar-circle {
+    width: 80px;
+    height: 80px;
+    border-radius: 20px;
+    background: linear-gradient(
+      135deg,
+      var(--accent-subtle),
+      rgba(157, 78, 221, 0.12)
+    );
+    border: 1px solid var(--border-glow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    font-weight: 800;
+    color: var(--accent-main);
+    letter-spacing: -0.03em;
+    position: relative;
+    z-index: 1;
+  }
+  .avatar-provider-badge {
+    position: absolute;
+    bottom: -6px;
+    right: -6px;
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-hard);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+  }
+  .avatar-provider-badge svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .hero-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .hero-name {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--t1);
+    letter-spacing: -0.04em;
+    margin-bottom: 4px;
+  }
+  .hero-email {
+    font-size: 13px;
+    font-family: var(--font-code);
+    color: var(--t3);
+    margin-bottom: 12px;
+  }
+  .hero-badges {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 4px 10px;
+    border-radius: 20px;
+    text-transform: uppercase;
+  }
+  .badge svg {
+    width: 11px;
+    height: 11px;
+  }
+  .badge-provider {
+    background: rgba(157, 78, 221, 0.1);
+    color: var(--accent-sec);
+    border: 1px solid rgba(157, 78, 221, 0.2);
+  }
+  .badge-org {
+    background: var(--accent-subtle);
+    color: var(--accent-main);
+    border: 1px solid var(--border-glow);
+  }
+  .badge-pending {
+    background: rgba(234, 179, 8, 0.1);
+    color: #eab308;
+    border: 1px solid rgba(234, 179, 8, 0.2);
+  }
+
+  /* ── Section cards ── */
+  .section-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .section-header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border-soft);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-header-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--accent-subtle);
+    border: 1px solid var(--border-glow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent-main);
+    flex-shrink: 0;
+  }
+  .section-header-icon svg {
+    width: 15px;
+    height: 15px;
+  }
+  .section-header-text {
+  }
+  .section-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--t1);
+    letter-spacing: -0.02em;
+  }
+  .section-subtitle {
+    font-size: 11px;
+    color: var(--t3);
+    margin-top: 1px;
+  }
+  .section-body {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  /* ── Field rows ── */
+  .field-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .field-lbl {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--t3);
+  }
+  .field-lbl-required {
+    color: var(--accent-main);
+  }
+
+  .input-wrap {
+    position: relative;
+  }
+  .input-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: var(--t3);
+    pointer-events: none;
+    transition: color 150ms;
+  }
+  .profile-input {
+    width: 100%;
+    height: 46px;
+    padding: 0 14px 0 42px;
+    background: var(--bg-hover);
+    border: 1px solid var(--border-hard);
+    border-radius: 10px;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--t1);
+    outline: none;
+    transition:
+      border-color 150ms,
+      box-shadow 150ms,
+      background 150ms;
+  }
+  .profile-input:focus {
+    border-color: var(--accent-main);
+    background: var(--bg-card);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  .input-wrap:focus-within .input-icon {
+    color: var(--accent-main);
+  }
+  .profile-input:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: var(--bg-card);
+  }
+  .profile-input.readonly-display {
+    font-family: var(--font-code);
+    font-size: 13px;
+    cursor: default;
+  }
+
+  .inline-save {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .inline-save .profile-input {
+    flex: 1;
+  }
+
+  /* ── Buttons ── */
+  .btn-save {
+    height: 46px;
+    padding: 0 20px;
+    background: var(--accent-main);
+    color: var(--accent-text);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 800;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+    transition:
+      transform 150ms,
+      box-shadow 150ms,
+      filter 150ms;
+    box-shadow: 0 4px 16px var(--accent-glow);
+  }
+  .btn-save:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+    box-shadow: 0 6px 22px var(--accent-glow);
+  }
+  .btn-save:active {
+    transform: translateY(0);
+  }
+  .btn-save svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .btn-outline {
+    height: 46px;
+    padding: 0 20px;
+    background: transparent;
+    color: var(--t2);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 700;
+    border: 1px solid var(--border-hard);
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition:
+      border-color 150ms,
+      color 150ms,
+      background 150ms;
+    text-decoration: none;
+  }
+  .btn-outline:hover {
+    border-color: var(--t3);
+    color: var(--t1);
+    background: var(--bg-hover);
+  }
+  .btn-outline svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .btn-danger {
+    height: 46px;
+    padding: 0 20px;
+    background: transparent;
+    color: var(--st-bad);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 700;
+    border: 1px solid rgba(244, 63, 94, 0.25);
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition:
+      background 150ms,
+      border-color 150ms;
+    text-decoration: none;
+  }
+  .btn-danger:hover {
+    background: var(--st-bad-bg);
+    border-color: var(--st-bad);
+  }
+  .btn-danger svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* ── Stat row inside org card ── */
+  .org-stat-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .org-stat {
+    flex: 1;
+    min-width: 110px;
+    background: var(--bg-hover);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .org-stat-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--t3);
+    font-weight: 700;
+  }
+  .org-stat-value {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--t1);
+    margin-top: 4px;
+    letter-spacing: -0.02em;
+  }
+  .org-stat-value.accent {
+    color: var(--accent-main);
+  }
+
+  /* ── Toast / alert ── */
+  .profile-alert {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .profile-alert.success {
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    color: #10b981;
+  }
+  .profile-alert.error {
+    background: var(--st-bad-bg);
+    border: 1px solid rgba(244, 63, 94, 0.25);
+    color: var(--st-bad);
+  }
+  .profile-alert svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+
+  /* ── Footer row ── */
+  .profile-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  /* ── Divider ── */
+  .divider {
+    height: 1px;
+    background: var(--border-soft);
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 600px) {
+    .profile-hero {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 16px;
+    }
+    .hero-name {
+      font-size: 20px;
+    }
+    .inline-save {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .btn-save {
+      width: 100%;
+      justify-content: center;
+    }
+    .profile-footer {
+      flex-direction: column;
+    }
+    .btn-outline,
+    .btn-danger {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+</style>
+{% endblock %} {% block content %}
+<div class="profile-page">
+  <!-- flash messages -->
+  {% if error %}
+  <div class="profile-alert error">
+    <i data-lucide="alert-circle"></i>
+    <span>{{ error }}</span>
+  </div>
+  {% endif %} {% if success %}
+  <div class="profile-alert success">
+    <i data-lucide="check-circle"></i>
+    <span>{{ success }}</span>
+  </div>
+  {% endif %}
+
+  <!-- ── Hero ── -->
+  <div class="profile-hero">
+    <div class="avatar-ring">
+      <div class="avatar-circle" id="avatarInitial">
+        {{ user.name[0]|upper if user.name else '?' }}
+      </div>
+      <div class="avatar-provider-badge">
+        {% if user.auth_provider == 'google' %}
+        <i data-lucide="chrome" style="color: #ea4335"></i>
+        {% else %}
+        <i data-lucide="user" style="color: var(--t3)"></i>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="hero-info">
+      <div class="hero-name" id="heroName">{{ user.name }}</div>
+      <div class="hero-email">{{ user.email }}</div>
+      <div class="hero-badges">
+        {% if user.auth_provider == 'google' %}
+        <span class="badge badge-provider"
+          ><i data-lucide="chrome"></i> Google Account</span
+        >
+        {% else %}
+        <span class="badge badge-provider"
+          ><i data-lucide="mail"></i> Email Account</span
+        >
+        {% endif %} 
+        {% if org_name and role != 'PENDING' %}
+        <span class="badge badge-org"
+          ><i data-lucide="building-2"></i> {{ org_name }}</span
+        >
+        {% elif has_pending_request %}
+        <span class="badge badge-pending"
+          ><i data-lucide="clock"></i> Pending: {{ org_name }}</span
+        >
+        {% elif role == 'NO_ORG' %}
+        <span class="badge badge-pending"
+          ><i data-lucide="user-x"></i> Removed from Organization</span
+        >
+        {% else %}
+        <span class="badge badge-pending"
+          ><i data-lucide="clock"></i> No Organization</span
+        >
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Account Details ── -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-header-icon"><i data-lucide="user-pen"></i></div>
+      <div class="section-header-text">
+        <div class="section-title">Account Details</div>
+        <div class="section-subtitle">
+          Update your display name and view your account info
+        </div>
+      </div>
+    </div>
+    <div class="section-body">
+      <!-- Name -->
+      <div class="field-row">
+        <label class="field-lbl" for="nameInput">
+          Display Name <span class="field-lbl-required">*</span>
+        </label>
+        <form
+          action="/profile/update-name"
+          method="post"
+          class="inline-save"
+          id="nameForm"
+        >
+          <div class="input-wrap" style="flex: 1">
+            <i data-lucide="user" class="input-icon"></i>
+            <input
+              id="nameInput"
+              name="name"
+              type="text"
+              class="profile-input"
+              value="{{ user.name }}"
+              placeholder="Your full name"
+              required
+              oninput="syncAvatar(this.value)"
+            />
+          </div>
+          <button type="submit" class="btn-save">
+            <i data-lucide="save"></i>
+            Save
+          </button>
+        </form>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Email (read-only) -->
+      <div class="field-row">
+        <label class="field-lbl">Email Address</label>
+        <div class="input-wrap">
+          <i data-lucide="mail" class="input-icon"></i>
+          <input
+            type="email"
+            class="profile-input readonly-display"
+            value="{{ user.email }}"
+            disabled
+          />
+        </div>
+        <span style="font-size: 11px; color: var(--t3); margin-top: 2px"
+          >Email cannot be changed.</span
+        >
+      </div>
+
+      <!-- Provider (read-only) -->
+    </div>
+  </div>
+
+  <!-- ── Organization ── -->
+  <div class="section-card">
+    <div class="section-header">
+      <div
+        class="section-header-icon"
+        style="
+          background: rgba(157, 78, 221, 0.1);
+          border-color: rgba(157, 78, 221, 0.2);
+        "
+      >
+        <i data-lucide="building-2" style="color: var(--accent-sec)"></i>
+      </div>
+      <div class="section-header-text">
+        <div class="section-title">Organization</div>
+        <div class="section-subtitle">Your current workspace details</div>
+      </div>
+    </div>
+    <div class="section-body">
+      {% if org_name and role != 'PENDING' %}
+      <div class="org-stat-row">
+        <div class="org-stat">
+          <div class="org-stat-label">Organization</div>
+          <div class="org-stat-value">{{ org_name }}</div>
+        </div>
+        <div class="org-stat">
+          <div class="org-stat-label">Your Role</div>
+          <div class="org-stat-value accent">
+            {{ role if role else 'MEMBER' }}
+          </div>
+        </div>
+        <div class="org-stat">
+          <div class="org-stat-label">Status</div>
+          <div class="org-stat-value" style="color: #10b981">Active</div>
+        </div>
+      </div>
+      {% elif has_pending_request %}
+      <div
+        style="
+          text-align: center;
+          padding: 24px 0;
+          color: var(--t3);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 12px;
+        "
+      >
+        <i
+          data-lucide="clock"
+          style="width: 32px; height: 32px; opacity: 0.5; color: #eab308"
+        ></i>
+        <div style="font-size: 13px; font-weight: 600; color: var(--t2)">
+          Join request pending
+        </div>
+        <div style="font-size: 12px">
+          Your request to join <strong>{{ org_name }}</strong> is awaiting approval from the organization owner.
+        </div>
+      </div>
+      {% elif role == 'NO_ORG' %}
+<div
+  style="
+    text-align: center;
+    padding: 24px 0;
+    color: var(--t3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  "
+>
+  <i
+    data-lucide="user-x"
+    style="width: 32px; height: 32px; opacity: 0.4; color: var(--st-bad)"
+  ></i>
+  <div style="font-size: 13px; font-weight: 600; color: var(--t2)">
+    You have been removed from your organization
+  </div>
+  <div style="font-size: 12px">
+    You can request to join another organization.
+  </div>
+  <div style="display: flex; gap: 10px; margin-top: 4px">
+    <a
+      href="/api/organization/join"
+      class="btn-outline"
+      style="height: 38px; font-size: 12px"
+    >
+      <i data-lucide="user-plus"></i> Join Organization
+    </a>
+  </div>
+</div>
+{% else %}
+      <div
+        style="
+          text-align: center;
+          padding: 24px 0;
+          color: var(--t3);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 12px;
+        "
+      >
+        <i
+          data-lucide="building-2"
+          style="width: 32px; height: 32px; opacity: 0.3"
+        ></i>
+        <div style="font-size: 13px; font-weight: 600; color: var(--t2)">
+          Not part of an organization yet
+        </div>
+        <div style="font-size: 12px">
+          Create or join an organization to get started.
+        </div>
+        <div style="display: flex; gap: 10px; margin-top: 4px">
+          <a
+            href="/api/organization/create"
+            class="btn-save"
+            style="text-decoration: none; height: 38px; font-size: 12px"
+          >
+            <i data-lucide="plus"></i> Create
+          </a>
+          <a
+            href="/api/organization/join"
+            class="btn-outline"
+            style="height: 38px; font-size: 12px"
+          >
+            <i data-lucide="user-plus"></i> Join
+          </a>
+        </div>
+      </div>
+      {% endif %}
+
+  <!-- ── Security ── -->
+  <div class="section-card">
+    <div class="section-header">
+      <div
+        class="section-header-icon"
+        style="
+          background: rgba(244, 63, 94, 0.08);
+          border-color: rgba(244, 63, 94, 0.15);
+        "
+      >
+        <i data-lucide="shield" style="color: var(--st-bad)"></i>
+      </div>
+      <div class="section-header-text">
+        <div class="section-title">Security</div>
+        <div class="section-subtitle">Manage your password and session</div>
+      </div>
+    </div>
+    <div class="section-body">
+      {% if user.auth_provider == 'google' %}
+      <div
+        class="profile-alert"
+        style="
+          background: rgba(234, 179, 8, 0.08);
+          border-color: rgba(234, 179, 8, 0.2);
+          color: #eab308;
+        "
+      >
+        <i data-lucide="info"></i>
+        <span
+          >Your account uses Google login. Password management is not
+          available.</span
+        >
+      </div>
+      {% else %}
+      <div
+        style="
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          flex-wrap: wrap;
+        "
+      >
+        <div>
+          <div style="font-size: 13px; font-weight: 700; color: var(--t1)">
+            Password
+          </div>
+          <div style="font-size: 12px; color: var(--t3); margin-top: 2px">
+            Change your account password. All sessions will be signed out.
+          </div>
+        </div>
+        <a href="/change-password" class="btn-outline">
+          <i data-lucide="key"></i>
+          Change Password
+        </a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ── Footer actions ── -->
+  <div class="profile-footer">
+    <a href="javascript:history.back()" class="btn-outline">
+      <i data-lucide="arrow-left"></i>
+      Back
+    </a>
+    <form action="/auth/logout" method="post" style="margin: 0">
+      <button type="submit" class="btn-danger">
+        <i data-lucide="log-out"></i>
+        Sign Out
+      </button>
+    </form>
+  </div>
+</div>
+
+<script>
+  function syncAvatar(name) {
+    const initial = name ? name.trim()[0].toUpperCase() : "?";
+    document.getElementById("avatarInitial").textContent = initial;
+    document.getElementById("heroName").textContent = name || "";
+  }
+</script>
+{% endblock %}

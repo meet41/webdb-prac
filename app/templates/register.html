@@ -1,0 +1,522 @@
+{% extends "auth_base.html" %} {% block content %}
+
+<style>
+  /* ═══════════════════════════════════════════════
+   REGISTER PAGE — NEXUS UI
+═══════════════════════════════════════════════ */
+  .toggle-pw {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--t3);
+    padding: 0;
+    display: flex;
+    align-items: center;
+    line-height: 0;        /* ← prevents inherited line-height pushing icon down */
+    z-index: 1;            /* ← sits above the input */
+  }
+  .auth-register-shell {
+    width: 100%;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background:
+      radial-gradient(circle at 5% 50%, var(--sec-glow) 0%, transparent 40%),
+      radial-gradient(circle at 95% 10%, var(--accent-glow) 0%, transparent 30%);
+  }
+
+  .create-org-wrapper {
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    flex-direction: column;
+    animation: formReveal 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @keyframes formReveal {
+    from {
+      opacity: 0;
+      transform: translateY(24px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  /* ── System Inline Alert Framework ── */
+  .auth-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
+    margin-bottom: 20px;
+    border: 1px solid transparent;
+    animation: formReveal 400ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .auth-alert-error {
+    background: rgba(239, 68, 68, 0.06);
+    border-color: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+  }
+  .auth-alert-success {
+    background: rgba(16, 185, 129, 0.06);
+    border-color: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+  }
+  .auth-alert svg {
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .heading-layout-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 8px;
+  }
+
+  .org-icon-badge {
+    width: 52px;
+    height: 52px;
+    border-radius: 18px;
+    background: linear-gradient(
+      135deg,
+      var(--accent-subtle) 0%,
+      rgba(157, 78, 221, 0.08) 100%
+    );
+    border: 1px solid var(--border-glow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow:
+      0 0 32px var(--accent-glow),
+      var(--shadow-card);
+    animation: iconPulse 3s ease-in-out infinite;
+  }
+
+  @keyframes iconPulse {
+    0%,
+    100% {
+      box-shadow:
+        0 0 32px var(--accent-glow),
+        var(--shadow-card);
+    }
+    50% {
+      box-shadow:
+        0 0 48px var(--accent-glow),
+        0 0 8px var(--border-glow),
+        var(--shadow-card);
+    }
+  }
+
+  .org-icon-badge svg {
+    width: 28px;
+    height: 28px;
+    color: var(--accent-main);
+  }
+
+  .org-heading {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--t1);
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+  }
+
+  .org-heading span {
+    background: linear-gradient(90deg, var(--accent-main), #7bff8a);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .org-subheading {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--t3);
+    margin-bottom: 32px;
+    line-height: 1.6;
+  }
+
+  .org-form-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: var(--shadow-card);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .org-form-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--accent-main) 40%,
+      var(--accent-sec) 70%,
+      transparent 100%
+    );
+
+    opacity: 0.6;
+  }
+
+  .org-form-card::after {
+    content: "";
+    position: absolute;
+    top: -60px;
+    right: -60px;
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    background: var(--accent-glow);
+    filter: blur(40px);
+    pointer-events: none;
+    opacity: 0.4;
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .field-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--t2);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .field-label-required {
+    color: var(--accent-main);
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .input-wrapper {
+    position: relative;
+  }
+
+  .input-prefix-icon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    color: var(--t3);
+    transition: color 0.2s ease;
+    pointer-events: none;
+  }
+
+  .field-input {
+    width: 100%;
+    height: 44px;
+    padding: 0 16px 0 48px;
+    background: var(--bg-hover);
+    border: 1px solid var(--border-hard);
+    border-radius: 12px;
+
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--t1);
+
+    outline: none;
+
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease,
+      background 0.2s ease;
+  }
+
+  .field-input::placeholder {
+    color: var(--t3);
+  }
+
+  .field-input:focus {
+    border-color: var(--accent-main);
+    background: var(--bg-card);
+
+    box-shadow:
+      0 0 0 3px var(--accent-glow),
+      inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  }
+
+  .input-wrapper:focus-within .input-prefix-icon {
+    color: var(--accent-main);
+  }
+
+  .btn-create {
+    width: 100%;
+    height: 44px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    background: var(--accent-main);
+    color: var(--accent-text);
+
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+
+    transition: 0.2s ease;
+
+    box-shadow:
+      0 4px 20px var(--accent-glow),
+      0 1px 0 rgba(255, 255, 255, 0.2) inset;
+
+    margin-top: 8px;
+  }
+
+  .btn-create:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px var(--accent-glow);
+    filter: brightness(1.06);
+  }
+
+  .delimiter-block {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 14px 0;
+  }
+
+  .delimiter-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border-soft);
+  }
+
+  .delimiter-text {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--t3);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .btn-google {
+    width: 100%;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: rgba(255, 255, 255, 0.01);
+    border: 1px solid var(--border-hard);
+    color: var(--t1);
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 12px;
+    transition: 0.2s ease;
+  }
+
+  .btn-google:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-glow);
+    transform: translateY(-1px);
+  }
+
+  .google-vector-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .auth-footer {
+    text-align: center;
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--t3);
+  }
+
+  .auth-footer a {
+    color: var(--accent-main);
+    font-weight: 700;
+    text-decoration: none;
+  }
+</style>
+
+<div class="auth-register-shell">
+  <div class="create-org-wrapper">
+    <div class="heading-layout-wrapper">
+      <div class="org-icon-badge">
+        <i data-lucide="user-plus"></i>
+      </div>
+
+      <h1 class="org-heading">Create Your <span>Account</span></h1>
+    </div>
+
+    <div class="org-form-card">
+      {% if error %}
+      <div class="auth-alert auth-alert-error">
+        <i data-lucide="alert-circle"></i>
+        <div>{{ error.detail if error.detail else error }}</div>
+      </div>
+      {% endif %}
+
+      {% if msg %}
+      <div class="auth-alert auth-alert-success">
+        <i data-lucide="check-circle-2"></i>
+        <div>{{ msg }}</div>
+      </div>
+      {% endif %}
+
+      <form method="post" action="/auth/register" style="display: flex; flex-direction: column">
+
+      <a href="/auth/google" class="btn-google">
+        <div class="google-vector-icon">
+          <svg
+            viewBox="0 0 24 24"
+            width="100%"
+            height="100%"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+              fill="#4285F4"
+            />
+
+            <path
+              d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+              fill="#34A853"
+            />
+
+            <path
+              d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+              fill="#FBBC05"
+            />
+
+            <path
+              d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+              fill="#EA4335"
+            />
+          </svg>
+        </div>
+
+        <span>Continue with Google</span>
+      </a>
+
+      <div class="delimiter-block">
+        <div class="delimiter-line"></div>
+        <span class="delimiter-text">Or register with</span>
+        <div class="delimiter-line"></div>
+      </div>
+
+        <div class="field-group">
+          <label class="field-label">
+            Full Name
+            <span class="field-label-required">*</span>
+          </label>
+
+          <div class="input-wrapper">
+            <i data-lucide="user" class="input-prefix-icon"></i>
+
+            <input
+              name="name"
+              type="text"
+              required
+              placeholder="e.g. John Doe"
+              class="field-input"
+              autocomplete="name"
+            />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">
+            Email Address
+            <span class="field-label-required">*</span>
+          </label>
+
+          <div class="input-wrapper">
+            <i data-lucide="mail" class="input-prefix-icon"></i>
+
+            <input
+              name="email"
+              type="email"
+              required
+              placeholder="e.g. john@gmail.com"
+              class="field-input"
+              autocomplete="email"
+            />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">
+            Password
+            <span class="field-label-required">*</span>
+          </label>
+
+          <div class="input-wrapper">
+            <i data-lucide="lock" class="input-prefix-icon"></i>
+            <input name="password" type="password" id="pw-register" minlength="8" required placeholder="••••••••••••" class="field-input" autocomplete="new-password"
+              style="padding-right: 44px;" />
+            <button type="button" class="toggle-pw" onclick="togglePw('pw-register', this)"><i data-lucide="eye"></i></button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-create">
+          <i data-lucide="arrow-right-to-line"></i>
+          <span>Create Account</span>
+        </button>
+      </form>
+
+      <p class="auth-footer">
+        Already have an account?
+        <a href="/auth/login">Login Here!</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    if (window.lucide) lucide.createIcons();
+  });
+  function togglePw(id, btn) {
+    const inp = document.getElementById(id);
+    const show = inp.type === "password";
+    inp.type = show ? "text" : "password";
+    btn.innerHTML = show
+      ? '<i data-lucide="eye-off"></i>'
+      : '<i data-lucide="eye"></i>';
+    if (window.lucide) lucide.createIcons();
+  }
+</script>
+
+{% endblock %}

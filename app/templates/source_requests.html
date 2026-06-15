@@ -1,0 +1,770 @@
+{% extends 'base.html' %}
+{% block nav_sources %}active{% endblock %}
+{% block nav_request %}active{% endblock %}
+{% block title %}Requests — SimpHook{% endblock %}
+{% block page_name %}Requests{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* .req-layout{display:flex;gap:16px;align-items:flex-start;margin-top:16px}
+  .req-list-col{flex:1;min-width:0}
+  .req-detail-col{width:420px;flex-shrink:0;display:none}
+  .req-detail-col.visible{display:block} */
+
+  .req-layout {
+    position: relative;
+    min-height: 700px;
+  }
+
+  .req-list-col {
+      width: 100%;
+      min-width: 0;
+      overflow:hidden;
+  }
+
+  .req-detail-col {
+    position:absolute;
+    top:0;
+    right:0;
+    width:620px;
+    height:100%;
+    display:none;
+    z-index:999;
+    background:var(--bg-card);
+    border-left:1px solid var(--border-soft);
+    box-shadow: -10px 0 30px rgba(0,0,0,.18);
+  }
+
+  .req-detail-col.visible {
+      display: block;
+  }
+
+  .req-container{background:var(--bg-card);border:1px solid var(--border-soft);border-radius:12px;overflow:hidden;min-height: calc(100vh - 250px);}
+
+  .detail-backdrop {
+    display:none;
+    position:absolute;
+    inset:0;
+    background: rgba(0,0,0,.08);
+    z-index:50;
+  }
+
+  .detail-backdrop.visible {
+    display:block;
+  }
+
+  /* toolbar */
+  .req-toolbar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border-soft);background:rgba(0,0,0,.15);flex-wrap:wrap}
+  [data-theme=light] .req-toolbar{background:rgba(0,0,0,.03)}
+  .toolbar-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;background:var(--bg-canvas);border:1px solid var(--border-soft);border-radius:6px;font-size:12px;font-weight:600;color:var(--t2);cursor:pointer;transition:all .15s;user-select:none;white-space:nowrap}
+  .toolbar-btn:hover{color:var(--t1);border-color:var(--border-hard)}
+  .toolbar-btn svg{width:13px;height:13px}
+  .toolbar-btn.active-filter{border-color:var(--accent-main);color:var(--accent-main)}
+
+  /* dropdowns */
+  .filter-wrap{position:relative}
+  .filter-dropdown{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:300;background:var(--bg-card);border:1px solid var(--border-hard);border-radius:8px;padding:4px;min-width:190px;box-shadow:0 8px 24px rgba(0,0,0,.35);position: absolute;z-index: 1000;}
+  .filter-dropdown.open{display:block}
+  .filter-option{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:5px;font-size:12px;font-weight:600;color:var(--t2);cursor:pointer;transition:background .1s}
+  .filter-option:hover{background:var(--bg-hover);color:var(--t1)}
+  .filter-option.selected{color:var(--accent-main)}
+  .filter-option .chk{width:14px;height:14px;margin-left:auto;opacity:0;color:var(--accent-main);flex-shrink:0}
+  .filter-option.selected .chk{opacity:1}
+  .filter-option .sdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+
+  /* table */
+  .req-table-head{display:grid;grid-template-columns:28px 190px 120px 140px 1fr;padding:8px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--t3);border-bottom:1px solid var(--border-soft)}
+  .req-row{display:grid;grid-template-columns:28px 190px 120px 140px 1fr;padding:10px 14px;align-items:center;cursor:pointer;border-bottom:1px solid var(--border-soft);transition:background .15s}
+  .req-row:last-child{border-bottom:none}
+  .req-row:hover{background:var(--bg-hover)}
+  .req-row.selected{background:rgba(99,102,241,.08);border-left:3px solid var(--accent-main);padding-left:11px}
+  .req-cell{font-size:12px;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .req-cell.mono{font-family:var(--font-code);font-size:11px}
+  .req-cell.dim{color:var(--t3)}
+  .chev{width:13px;height:13px;color:var(--t3);transition:transform .2s;flex-shrink:0}
+  .req-row.selected .chev{transform:rotate(90deg);color:var(--accent-main)}
+
+  /* status badges */
+  .sbadge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:700}
+  .sdot-sm{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+  .st-delivered{background:var(--st-ok-bg);color:var(--st-ok)}
+  .st-failed{background:var(--st-bad-bg);color:var(--st-bad)}
+  .st-queued{background:rgba(255,171,0,.12);color:#ffab00}
+  .st-no_connections{background:rgba(255,140,0,.12);color:#ff8c00}
+
+  /* pagination */
+  .req-pagination {display: grid;grid-template-columns: 1fr auto 1fr; align-items: center;padding: 9px 14px;border-top: 1px solid var(--border-soft);font-size: 12px;color: var(--t3);}
+  .pag-btns {grid-column: 2;display: flex;gap: 6px;align-items: center;margin: 0 auto;}
+  .pag-btn{padding:4px 10px;border:1px solid var(--border-soft);border-radius:5px;background:var(--bg-canvas);color:var(--t2);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;height:28px;display:inline-flex;align-items:center}
+  .active-page {background: var(--accent-main);color: white;border-color: var(--accent-main);}
+  .pag-btn:hover:not(:disabled){border-color:var(--border-hard);color:var(--t1)}
+  .pag-btn:disabled{opacity:.35;cursor:not-allowed}
+
+  /* Inline Jump To Page Control Component Module Styles */
+  .pag-jump-tray {grid-column: 3;justify-self: end;display:flex;align-items:center;gap:6px;padding-left:12px;border-left:1px solid var(--border-soft)}
+  .pag-jump-label {font-size:11px;color:var(--t3);font-weight:600;text-transform:uppercase;letter-spacing:.02em}
+  .pag-jump-input {width:52px;height:28px;background:var(--bg-canvas);border:1px solid var(--border-soft);border-radius:5px;color:var(--t1);text-align:center;font-size:12px;font-weight:600;font-family:var(--font-code);outline:none;transition:all .15s}
+  .pag-jump-input:focus {border-color:var(--accent-main);box-shadow:0 0 0 2px rgba(208,255,20,0.15)}
+  /* Remove number input spinners */
+  .pag-jump-input::-webkit-outer-spin-button, .pag-jump-input::-webkit-inner-spin-button {-webkit-appearance:none;margin:0}
+  .pag-jump-input[type=number] {-moz-appearance:textfield}
+
+  /* empty/loading */
+  .req-empty{padding:52px 20px;text-align:center;color:var(--t3);font-size:13px}
+  .req-empty svg{width:32px;height:32px;margin:0 auto 10px;display:block;opacity:.4}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .spin{animation:spin 1s linear infinite}
+
+  /* detail panel */
+  .detail-panel{background:var(--bg-card);border:1px solid var(--border-soft);border-radius:12px;overflow:hidden;position:sticky;top:16px}
+  .detail-topbar{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--border-soft);background:rgba(0,0,0,.15)}
+  [data-theme=light] .detail-topbar{background:rgba(0,0,0,.03)}
+  .detail-eid{font-family:var(--font-code);font-size:11px;color:var(--t3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+  .detail-close{background:none;border:none;color:var(--t3);cursor:pointer;padding:4px;border-radius:4px;display:flex;align-items:center}
+  .detail-close:hover{color:var(--t1);background:var(--bg-hover)}
+  .detail-close svg{width:15px;height:15px}
+
+  /* tabs */
+  .detail-tabs{display:flex;border-bottom:1px solid var(--border-soft);padding:0 14px;gap:2px}
+  .tab-btn{padding:9px 11px;font-size:13px;font-weight:600;color:var(--t3);cursor:pointer;background:none;border:none;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s}
+  .tab-btn:hover{color:var(--t1)}
+  .tab-btn.active{color:var(--t1);border-bottom-color:var(--accent-main)}
+  .tab-pane{display:none;padding:14px;overflow-x:auto;max-height:72vh}
+  .tab-pane.active{display:block}
+
+  /* request tab */
+  .req-url-row{display:flex;align-items:center;gap:8px;padding:9px 11px;background:var(--bg-canvas);border:1px solid var(--border-soft);border-radius:8px;margin-bottom:14px;font-family:var(--font-code);font-size:12px}
+  .method-badge{padding:2px 6px;border-radius:4px;background:rgba(99,102,241,.15);color:var(--accent-main);font-weight:700;font-size:11px;flex-shrink:0}
+  .req-url-text{color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* collapsible */
+  .coll-sec{margin-bottom:8px}
+  .coll-hdr{display:flex;align-items:center;justify-content:space-between;padding:7px 11px;background:var(--bg-canvas);border:1px solid var(--border-soft);border-radius:8px;cursor:pointer;user-select:none;transition:background .15s}
+  .coll-hdr:hover{background:var(--bg-hover)}
+  .coll-sec.open .coll-hdr{border-radius:8px 8px 0 0;border-bottom-color:transparent}
+  .coll-title{font-size:12px;font-weight:700;color:var(--t2);display:flex;align-items:center;gap:6px}
+  .coll-cnt{font-size:11px;color:var(--t3);font-weight:500}
+  .coll-chev{width:13px;height:13px;color:var(--t3);transition:transform .2s}
+  .coll-sec.open .coll-chev{transform:rotate(90deg)}
+  .coll-body{display:none;background:var(--bg-canvas);border:1px solid var(--border-soft);border-top:none;border-radius:0 0 8px 8px;overflow:hidden}
+  .coll-sec.open .coll-body{display:block}
+
+  .hdrs-tbl{width:100%;border-collapse:collapse}
+  .hdrs-tbl tr{border-bottom:1px solid var(--border-soft)}
+  .hdrs-tbl tr:last-child{border-bottom:none}
+  .hdrs-tbl td{padding:6px 6px;font-family:var(--font-code);font-size:11px;vertical-align:top}
+  .hdrs-tbl td:first-child{color:var(--t3);width:20%;word-break:break-all}
+  .hdrs-tbl td:last-child{color:var(--t2);word-break:break-all}
+
+  .json-body{padding:11px;font-family:var(--font-code);font-size:11.5px;color:var(--t2);white-space:pre-wrap;word-break:break-word;max-height:300px;overflow-y:auto}
+  .jk{color:#7ee787;font-weight:600}.js{color:#a5d6ff}.jn{color:#d1b4fa}.jb{color:#ff7b72}.jnull{color:#ff7b72}
+  [data-theme=light] .jk{color:#22863a}[data-theme=light] .js{color:#032f62}[data-theme=light] .jn{color:#005cc5}
+
+  .meta-wrap{background:var(--bg-canvas);border:1px solid var(--border-soft);border-radius:8px;overflow:hidden}
+  .meta-tbl{width:100%;border-collapse:collapse}
+  .meta-tbl tr{border-bottom:1px solid var(--border-soft)}
+  .meta-tbl tr:last-child{border-bottom:none}
+  .meta-tbl td{padding:8px 11px;font-size:12px;vertical-align:top}
+  .meta-tbl td:first-child{color:var(--t3);font-weight:600;width:36%;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  .meta-tbl td:last-child{color:var(--t2);font-family:var(--font-code);font-size:11.5px;word-break:break-all}
+
+  .det-loading{padding:36px 20px;text-align:center;color:var(--t3);font-size:13px}
+  .det-loading svg{width:26px;height:26px;margin:0 auto 8px;display:block}
+
+  .toolbar-sep{width:1px;height:20px;background:var(--border-soft);flex-shrink:0}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header" style="margin-bottom:4px">
+  <div>
+    <h1 class="page-title">Requests</h1>
+    <p class="page-subtitle">Raw webhook payloads received by your sources</p>
+  </div>
+</div>
+
+<div class="req-layout">
+  <div id="detailBackdrop" class="detail-backdrop" onclick="closeDetail()"> </div>
+  <div class="req-list-col">
+    <div class="req-container">
+
+      <div class="req-toolbar">
+
+        <div class="filter-wrap" id="timeWrap">
+          <button class="toolbar-btn active-filter" id="timeBtn" onclick="toggleDrop('timeDrop','timeWrap')">
+            <i data-lucide="clock"></i>
+            <span id="timeLabel">Last 24 hours</span>
+            <i data-lucide="chevron-down" style="width:11px;height:11px"></i>
+          </button>
+          <div class="filter-dropdown date-range-popup" id="timeDrop">
+            <div class="date-presets">
+              <div class="filter-option" onclick="applyPreset('1h')">
+                Last hour
+              </div>
+
+              <div class="filter-option" onclick="applyPreset('today')">
+                Today
+              </div>
+
+              <div class="filter-option selected" onclick="applyPreset('24h')">
+                Last 24 hours
+              </div>
+
+              <div class="filter-option" onclick="applyPreset('3d')">
+                Last 3 days
+              </div>
+
+              <div class="filter-option" onclick="applyPreset('7d')">
+                Last 7 days
+              </div>
+            </div>
+
+            <div class="date-custom">
+              <label>Start</label>
+              <input type="datetime-local" id="startDate">
+
+              <label>End</label>
+              <input type="datetime-local" id="endDate">
+
+              <button onclick="applyCustomRange()">
+                Apply
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="toolbar-sep"></div>
+
+        <div class="filter-wrap" id="statusWrap">
+          <button class="toolbar-btn" id="statusBtn" onclick="toggleDrop('statusDrop','statusWrap')">
+            <i data-lucide="filter"></i>
+            <span id="statusLabel">Status</span>
+            <i data-lucide="chevron-down" style="width:11px;height:11px"></i>
+          </button>
+          <div class="filter-dropdown" id="statusDrop">
+            <div class="filter-option selected" data-val=""             onclick="setStatus(this)"><i data-lucide="list" style="width:13px;height:13px"></i>All<i data-lucide="check" class="chk"></i></div>
+            <div class="filter-option"          data-val="delivered"    onclick="setStatus(this)"><span class="sdot" style="width:7px;height:7px;border-radius:50%;background:var(--st-ok);flex-shrink:0"></span>Accepted<i data-lucide="check" class="chk"></i></div>
+            <div class="filter-option"          data-val="failed"       onclick="setStatus(this)"><span class="sdot" style="width:7px;height:7px;border-radius:50%;background:var(--st-bad);flex-shrink:0"></span>Failed<i data-lucide="check" class="chk"></i></div>
+          </div>
+        </div>
+
+        <div class="toolbar-sep"></div>
+
+        <div class="filter-wrap" id="sourceWrap">
+          <button class="toolbar-btn" id="sourceBtn" onclick="toggleDrop('sourceDrop','sourceWrap')">
+            <i data-lucide="database"></i>
+            <span id="sourceLabel">All Sources</span>
+            <i data-lucide="chevron-down" style="width:11px;height:11px"></i>
+          </button>
+          <div class="filter-dropdown" id="sourceDrop" style="min-width:220px">
+            <div class="filter-option selected" data-src="" onclick="setSource(this)">
+              All Sources<i data-lucide="check" class="chk"></i>
+            </div>
+            </div>
+        </div>
+
+        <button class="toolbar-btn" onclick="loadRequests(1)" style="margin-left:4px">
+          <i data-lucide="refresh-cw"></i> Refresh
+        </button>
+
+        <span id="totalCount" style="margin-left:auto;font-size:12px;color:var(--t3)"></span>
+      </div>
+
+      <div class="req-table-head">
+        <div></div>
+        <div>Date (Local)</div>
+        <div>Status</div>
+        <div>HTTP</div>
+        <div>Source</div>
+      </div>
+
+      <div id="reqList">
+        <div class="req-empty">
+          <i data-lucide="loader-2" class="spin"></i>
+          Loading requests…
+        </div>
+      </div>
+
+      <!-- Pagination Footer System Layout Grid -->
+      <div class="req-pagination" id="reqPag" style="display:none">
+          
+          <!-- Centralized Target Unit Wrapper -->
+          <div class="pag-btns">
+            <button class="pag-btn" id="prevBtn" onclick="changePage(-1)">
+              ← Prev
+            </button>
+
+            <div id="pageNumbers" class="pag-btns" style="margin:0;"></div>
+
+            <button class="pag-btn" id="nextBtn" onclick="changePage(1)">
+              Next →
+            </button>
+          </div>
+
+          <!-- Right-Aligned Inline Jump To Page Interactive Unit Container -->
+          <div class="pag-jump-tray">
+            <label class="pag-jump-label" for="pagJumpInput">Go to</label>
+            <input type="number" id="pagJumpInput" class="pag-jump-input" min="1" placeholder="1" onkeydown="handlePageJumpKey(event)">
+            <button class="pag-btn" onclick="executePageJump()" style="padding:0 8px; height:28px;" aria-label="Submit page jump action">Go</button>
+          </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <div class="req-detail-col" id="detailCol">
+    <div class="detail-panel">
+
+      <div class="detail-topbar">
+        <div class="detail-eid" id="detailEid">—</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div id="detailBadge"></div>
+          <button class="detail-close" onclick="closeDetail()"><i data-lucide="x"></i></button>
+        </div>
+      </div>
+
+      <div class="detail-tabs">
+        <button class="tab-btn active" onclick="switchTab('request',this)">Request</button>
+        <button class="tab-btn"        onclick="switchTab('metadata',this)">Metadata</button>
+      </div>
+
+      <div class="tab-pane active" id="tab-request">
+        <div class="det-loading" id="detLoad"><i data-lucide="loader-2" class="spin"></i> Loading…</div>
+        <div id="detContent" style="display:none">
+          <div class="req-url-row">
+            <span class="method-badge">POST</span>
+            <span class="req-url-text" id="detUrl">—</span>
+          </div>
+          <div class="coll-sec" id="hdrsSec">
+            <div class="coll-hdr" onclick="toggleSec('hdrsSec')">
+              <span class="coll-title">Headers<span class="coll-cnt" id="hdrsCnt"></span></span>
+              <i data-lucide="chevron-right" class="coll-chev"></i>
+            </div>
+            <div class="coll-body"><table class="hdrs-tbl" id="hdrsTable"></table></div>
+          </div>
+          <div class="coll-sec" id="bodySec">
+            <div class="coll-hdr" onclick="toggleSec('bodySec')">
+              <span class="coll-title">Body</span>
+              <i data-lucide="chevron-right" class="coll-chev"></i>
+            </div>
+            <div class="coll-body"><pre class="json-body" id="bodyContent"></pre></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="tab-metadata">
+        <div class="meta-wrap"><table class="meta-tbl" id="metaTable"></table></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const projectId  = "{{ project_id }}" !== "None"
+  ? "{{ project_id }}"
+  : localStorage.getItem("projectId") || "1";
+const INGEST_BASE = window.location.origin + "/ingest";
+
+let page       = 1;
+let totalPages = 1;
+let selSrc     = "";
+let selSrcName = "All Sources";
+let selStatus  = "";
+let dateFrom = null;
+let dateTo = null;
+let selEventId = null;
+
+// ── Generic dropdown toggle ────────────────────────────────────
+function toggleDrop(dropId, wrapId) {
+  const drop = document.getElementById(dropId);
+  const isOpen = drop.classList.contains("open");
+  // close all first
+  document.querySelectorAll(".filter-dropdown").forEach(d => d.classList.remove("open"));
+  if (!isOpen) drop.classList.add("open");
+}
+
+document.addEventListener("click", e => {
+  if (!e.target.closest(".filter-wrap")) {
+    document.querySelectorAll(".filter-dropdown").forEach(d => d.classList.remove("open"));
+  }
+});
+
+// Date Filter
+function applyPreset(range) {
+    const now = new Date();
+    switch(range) {
+        case "1h":
+            dateFrom = new Date(now.getTime() - 60*60*1000);
+            break;
+        case "today":
+            dateFrom = new Date();
+            dateFrom.setHours(0,0,0,0);
+            break;
+        case "24h":
+            dateFrom = new Date(now.getTime() - 24*60*60*1000);
+            break;
+        case "3d":
+            dateFrom = new Date(now.getTime() - 3*24*60*60*1000);
+            break;
+        case "7d":
+            dateFrom = new Date(now.getTime() - 7*24*60*60*1000);
+            break;
+    }
+    dateTo = now;
+    document.getElementById("timeLabel").textContent = event.target.textContent.trim();
+    document.getElementById("timeDrop").classList.remove("open");
+    loadRequests(1);
+}
+
+function applyCustomRange() {
+    dateFrom = document.getElementById("startDate").value;
+    dateTo = document.getElementById("endDate").value;
+    document.getElementById("timeDrop").classList.remove("open");
+    loadRequests(1);
+}
+
+// ── Status filter ──────────────────────────────────────────────
+function setStatus(el) {
+  document.querySelectorAll("#statusDrop .filter-option").forEach(o => o.classList.remove("selected"));
+  el.classList.add("selected");
+  selStatus = el.dataset.val;
+  const lbl = document.getElementById("statusLabel");
+  const btn = document.getElementById("statusBtn");
+  if (selStatus) {
+    const map = {delivered:"Accepted",failed:"Failed"};
+    lbl.textContent = map[selStatus] || selStatus;
+    btn.classList.add("active-filter");
+  } else {
+    lbl.textContent = "Status";
+    btn.classList.remove("active-filter");
+  }
+  document.getElementById("statusDrop").classList.remove("open");
+  closeDetail(); loadRequests(1);
+  if (window.lucide) lucide.createIcons();
+}
+
+// ── Source filter ──────────────────────────────────────────────
+function setSource(el) {
+  document.querySelectorAll("#sourceDrop .filter-option").forEach(o => o.classList.remove("selected"));
+  el.classList.add("selected");
+  selSrc = String(el.dataset.src || "").trim();
+  selSrcName = el.dataset.name || "All Sources";
+  document.getElementById("sourceLabel").textContent = selSrcName;
+  const btn = document.getElementById("sourceBtn");
+  selSrc ? btn.classList.add("active-filter") : btn.classList.remove("active-filter");
+  document.getElementById("sourceDrop").classList.remove("open");
+  closeDetail(); loadRequests(1);
+  if (window.lucide) lucide.createIcons();
+}
+
+// ── Load sources list ──────────────────────────────────────────
+async function loadSources() {
+  try {
+    const res = await fetch(`/api/projects/${projectId}/sources?per_page=100`, {credentials:"include"});
+    if (!res.ok) return;
+    const data = await res.json();
+    const drop = document.getElementById("sourceDrop");
+    (data.items || []).forEach(s => {
+      const d = document.createElement("div");
+      d.className = "filter-option";
+      d.dataset.src  = String(s.id);
+      d.dataset.name = s.source_name;
+      d.onclick = () => setSource(d);
+      d.innerHTML = `<i data-lucide="zap" style="width:13px;height:13px;flex-shrink:0"></i>${escHtml(s.source_name)}<i data-lucide="check" class="chk"></i>`;
+      drop.appendChild(d);
+    });
+    if (window.lucide) lucide.createIcons();
+  } catch(e) { console.warn("loadSources:", e); }
+}
+
+// ── Status helpers ─────────────────────────────────────────────
+const STATUS_MAP = {
+  delivered:      {cls:"st-delivered",label:"Accepted"},
+  failed:         {cls:"st-failed",   label:"Failed"},
+};
+function statusBadge(raw) {
+  const {cls,label} = STATUS_MAP[raw] || {cls:"st-queued",label:raw||"Unknown"};
+  return `<span class="sbadge ${cls}"><span class="sdot-sm" style="background:currentColor"></span>${label}</span>`;
+}
+
+// ── Load request list ──────────────────────────────────────────
+async function loadRequests(p=1) {
+  page = p;
+  const list = document.getElementById("reqList");
+  list.innerHTML = `<div class="req-empty"><i data-lucide="loader-2" class="spin"></i> Loading…</div>`;
+  document.getElementById("reqPag").style.display = "none";
+  if (window.lucide) lucide.createIcons();
+
+  const params = new URLSearchParams();
+  params.set("page", page);
+  params.set("per_page", 30);
+  
+  if (selSrc && selSrc !== "") {
+    params.set("source_id", selSrc);
+  }
+  if (selStatus) params.set("status",    selStatus);
+  if (dateFrom) params.set("date_from",new Date(dateFrom).toISOString());
+  if (dateTo) params.set("date_to",new Date(dateTo).toISOString());
+
+  try {
+    const res = await fetch(`/api/projects/${projectId}/requests/data?${params}`, {credentials:"include"});
+    if (!res.ok) { const e=await res.json().catch(()=>({})); throw new Error(e.detail||`Error ${res.status}`); }
+    const data = await res.json();
+
+    document.getElementById("totalCount").textContent = `${data.total} request${data.total!==1?"s":""}`;
+    totalPages = data.total_pages || 1;
+
+    if (!data.items.length) {
+      list.innerHTML = `<div class="req-empty"><i data-lucide="send"></i>Send source request</div>`;
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+      return;
+    }
+
+    list.innerHTML = data.items.map(item => `
+      <div class="req-row${item.event_id===selEventId?" selected":""}"
+           id="row-${item.event_id}"
+           onclick="selectRow('${item.event_id}')">
+        <div class="req-cell"><i data-lucide="chevron-right" class="chev"></i></div>
+        <div class="req-cell mono">
+          ${new Date(item.received_at).toLocaleString("en-GB",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"})}
+        </div>
+        <div class="req-cell">${statusBadge(item.status)}</div>
+        <div class="req-cell mono">${item.response_status
+  ? `<span style="color:${item.response_status < 300 ? '#10b981' : item.response_status < 500 ? '#f59e0b' : '#f43f5e'};font-weight:700;">${item.response_status}</span>`
+  : '<span style="color:var(--t3);">—</span>'
+}</div>
+        <div class="req-cell mono dim">${escHtml(item.source_name||String(item.source_id||"—"))}</div>
+      </div>`).join("");
+
+    const pag = document.getElementById("reqPag");
+    pag.style.display = "flex";
+    document.getElementById("prevBtn").disabled = page <= 1;
+    document.getElementById("nextBtn").disabled = page >= totalPages;
+    
+    // Dynamically contextualize jump field bounds references
+    const jumpInput = document.getElementById("pagJumpInput");
+    if (jumpInput) {
+      jumpInput.max = totalPages;
+      jumpInput.placeholder = page;
+    }
+
+    renderPagination();
+    if (window.lucide) lucide.createIcons();
+
+    if (selEventId) {
+      const row = document.getElementById(`row-${selEventId}`);
+      if (row) row.classList.add("selected");
+    }
+  } catch(err) {
+    list.innerHTML = `<div class="req-empty" style="color:var(--st-bad)"><i data-lucide="alert-triangle"></i>${err.message}</div>`;
+    if (window.lucide) lucide.createIcons();
+  }
+}
+
+// ── Row click → detail ─────────────────────────────────────────
+async function selectRow(eventId) {
+  if (selEventId) {
+    const prev = document.getElementById(`row-${selEventId}`);
+    if (prev) prev.classList.remove("selected");
+  }
+  selEventId = eventId;
+  const row = document.getElementById(`row-${eventId}`);
+  if (row) row.classList.add("selected");
+
+  const col = document.getElementById("detailCol");
+  col.classList.add("visible");
+  document.getElementById("detailBackdrop").classList.add("visible");
+  document.getElementById("detailEid").textContent  = eventId;
+  document.getElementById("detailBadge").innerHTML  = "";
+  document.getElementById("detLoad").style.display  = "block";
+  document.getElementById("detContent").style.display = "none";
+
+  switchTab("request", document.querySelector(".tab-btn"));
+  if (window.lucide) lucide.createIcons();
+
+  try {
+    const res = await fetch(`/api/projects/${projectId}/requests/detail/${eventId}`, {credentials:"include"});
+    if (!res.ok) { const e=await res.json().catch(()=>({})); throw new Error(e.detail||`Error ${res.status}`); }
+    renderDetail(await res.json());
+  } catch(err) {
+    document.getElementById("detLoad").innerHTML = `<i data-lucide="alert-triangle"></i> ${err.message}`;
+    if (window.lucide) lucide.createIcons();
+  }
+}
+
+function renderDetail(doc) {
+  document.getElementById("detailBadge").innerHTML = statusBadge(doc.status);
+
+  const token = doc.source_token||"";
+  document.getElementById("detUrl").textContent = `${INGEST_BASE}/${token}`;
+  document.getElementById("detUrl").title       = `${INGEST_BASE}/${token}`;
+
+  const headers = doc.headers||{};
+  const hKeys   = Object.keys(headers);
+  document.getElementById("hdrsCnt").textContent = ` ${hKeys.length}`;
+  document.getElementById("hdrsTable").innerHTML = hKeys.map(k=>
+    `<tr><td>${escHtml(k)}</td><td>${escHtml(String(headers[k]))}</td></tr>`
+  ).join("") || `<tr><td colspan="2" style="color:var(--t3);padding:10px">No headers</td></tr>`;
+
+  const payload = doc.payload;
+  let bodyStr;
+  if (typeof payload==="object" && payload!==null) {
+    bodyStr = syntaxHL(JSON.stringify(payload,null,2));
+  } else if (typeof payload==="string") {
+    try { bodyStr = syntaxHL(JSON.stringify(JSON.parse(payload),null,2)); }
+    catch { bodyStr = escHtml(payload); }
+  } else {
+    bodyStr = `<span style="color:var(--t3)">No body</span>`;
+  }
+  document.getElementById("bodyContent").innerHTML = bodyStr;
+
+  const metaRows = [
+    ["Source",      doc.source_name||doc.source_id||"—"],
+    ["Project ID",  doc.project_id   ??  "—"],
+    ["Org ID",      doc.org_id       ??  "—"],
+    ["Status",      doc.status       ||"—"],
+    ["HTTP Code",   doc.response_status ?? "—"],
+    ["Received At", doc.received_at ? new Date(doc.received_at).toLocaleString("en-GB") : "—"],
+    ["Updated At",  doc.updated_at  ? new Date(doc.updated_at).toLocaleString("en-GB")  : "—"],
+  ];
+  document.getElementById("metaTable").innerHTML = metaRows.map(
+    ([k,v])=>`<tr><td>${k}</td><td>${escHtml(String(v))}</td></tr>`
+  ).join("");
+
+  document.getElementById("detLoad").style.display    = "none";
+  document.getElementById("detContent").style.display = "block";
+  if (window.lucide) lucide.createIcons();
+}
+
+function closeDetail() {
+  document.getElementById("detailCol").classList.remove("visible");
+  document.getElementById("detailBackdrop").classList.remove("visible");
+  if (selEventId) {
+    const row = document.getElementById(`row-${selEventId}`);
+    if (row) row.classList.remove("selected");
+  }
+  selEventId = null;
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll(".tab-pane").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+  document.getElementById(`tab-${name}`).classList.add("active");
+  document.querySelectorAll(".tab-btn").forEach(b=>{
+    if (b.textContent.trim().toLowerCase()===name) b.classList.add("active");
+  });
+}
+
+function toggleSec(id) {
+  document.getElementById(id).classList.toggle("open");
+  if (window.lucide) lucide.createIcons();
+}
+
+function changePage(dir) {
+  const next = page+dir;
+  if (next<1||next>totalPages) return;
+  loadRequests(next);
+}
+
+/* ── Inline Page Jump Engine Implementations ── */
+function handlePageJumpKey(event) {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    executePageJump();
+  }
+}
+
+function executePageJump() {
+  const jumpInput = document.getElementById("pagJumpInput");
+  if (!jumpInput) return;
+  
+  let targetPage = parseInt(jumpInput.value, 10);
+  
+  // Guard against empty executions or structural issues
+  if (isNaN(targetPage)) return;
+  
+  // Perform bounds normalization
+  if (targetPage < 1) targetPage = 1;
+  if (targetPage > totalPages) targetPage = totalPages;
+  
+  jumpInput.value = ""; // Clean value space
+  closeDetail();
+  loadRequests(targetPage);
+}
+
+function renderPagination() {
+  const container = document.getElementById("pageNumbers");
+
+  let html = "";
+
+  const start = Math.max(1, page - 2);
+  const end = Math.min(totalPages, page + 2);
+
+  if (start > 1) {
+    html += `
+      <button class="pag-btn" onclick="loadRequests(1)">
+        1
+      </button>
+    `;
+
+    if (start > 2) {
+      html += `<span style="padding:6px; color:var(--t3)">...</span>`;
+    }
+  }
+
+  for (let i = start; i <= end; i++) {
+    html += `
+      <button
+        class="pag-btn ${i === page ? 'active-page' : ''}"
+        onclick="loadRequests(${i})"
+      >
+        ${i}
+      </button>
+    `;
+  }
+
+  if (end < totalPages) {
+    if (end < totalPages - 1) {
+      html += `<span style="padding:6px; color:var(--t3)">...</span>`;
+    }
+
+    html += `
+      <button class="pag-btn" onclick="loadRequests(${totalPages})">
+        ${totalPages}
+      </button>
+    `;
+  }
+
+  container.innerHTML = html;
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function syntaxHL(json) {
+  if (!json) return "{}";
+  json = escHtml(json);
+  return json.replace(
+    /(&#34;(\\u[a-fA-F0-9]{4}|\\[^u]|[^\\&#34;])*&#34;(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+    m => {
+      let c="jn";
+      if (/^&#34;/.test(m)) c=/:$/.test(m)?"jk":"js";
+      else if (/true|false/.test(m)) c="jb";
+      else if (/null/.test(m)) c="jnull";
+      return `<span class="${c}">${m}</span>`;
+    }
+  );
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+  await loadSources();
+  await loadRequests(1);
+});
+</script>
+{% endblock %}

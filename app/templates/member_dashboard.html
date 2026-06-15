@@ -1,0 +1,140 @@
+{% extends "base.html" %} 
+{% block title %}Dashboard{% endblock %} 
+{% block nav_dashboard %}active{% endblock %} 
+{% block page_name %}Dashboard{% endblock %} 
+
+{% block extra_css %}
+<style>
+  .dash {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .org-hero {
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 18px;
+    padding: 24px 28px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .org-hero::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(
+      90deg,
+      var(--accent-sec),
+      var(--accent-main),
+      transparent
+    );
+  }
+  .org-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    flex-shrink: 0;
+    background: rgba(157, 78, 221, 0.1);
+    border: 1px solid rgba(157, 78, 221, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--accent-sec);
+  }
+  .org-info {
+    flex: 1;
+  }
+  .org-name {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--t1);
+    letter-spacing: -0.03em;
+  }
+  .org-meta {
+    font-size: 12px;
+    color: var(--t3);
+    margin-top: 4px;
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .org-meta span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .org-meta svg {
+    width: 12px;
+    height: 12px;
+  }
+  .role-pill {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: rgba(157, 78, 221, 0.12);
+    color: var(--accent-sec);
+    border: 1px solid rgba(157, 78, 221, 0.2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dash">
+  <!-- Org Hero -->
+  <div class="org-hero">
+    <div class="org-avatar">{{ org_name[0]|upper if org_name else 'O' }}</div>
+    <div class="org-info">
+      <div class="org-name">{{ org_name }}</div>
+      <div class="org-meta">
+        <span>
+          <i data-lucide="layers"></i>
+          {% if role == 'PENDING' %}
+            Pending approval
+          {% else %}
+            Created {{ org_created_at.strftime('%d %B %Y') if org_created_at else '—' }}
+          {% endif %}
+        </span>
+      </div>
+    </div>
+    <span class="role-pill">{{ role }}</span>
+    <a href="/profile" class="btn-sub" style="margin-left:auto; height:32px; font-size:12px; display: flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border-hard); background: var(--bg-hover); color: var(--t2); text-decoration: none; font-weight: 600;">
+      <i data-lucide="user"></i> My Profile
+    </a>
+  </div>
+
+  <div style="margin-top: 40px; text-align: center; padding: 60px; background: var(--bg-card); border: 1px dashed var(--border-hard); border-radius: 20px;">
+      <i data-lucide="layout-dashboard" style="width: 48px; height: 48px; color: var(--t3); opacity: 0.5; margin-bottom: 16px;"></i>
+      <h3 style="color: var(--t1); font-weight: 800; margin-bottom: 8px;">Member Dashboard</h3>
+      {% if role == 'PENDING' %}
+          <p style="color: var(--t3); font-size: 14px; max-width: 400px; margin: 0 auto;">
+              Your join request is pending. Once the owner approves it, you will be able to access your assigned projects.
+          </p>
+      {% else %}
+          <p style="color: var(--t3); font-size: 14px; max-width: 400px; margin: 0 auto;">
+              Welcome to the organization dashboard. Use the sidebar to access your assigned projects.
+          </p>
+          <div style="margin-top: 24px;">
+              <a href="/api/organization/{{ organization_id }}/projects-directory" class="btn btn-secondary" style="height: 36px; padding: 0 20px; font-size: 13px; font-weight: 700; border-radius: 10px; border: 1px solid var(--border-hard); background: var(--bg-hover); color: var(--t1); display: inline-flex; align-items: center; gap: 8px; text-decoration: none;">
+                  <i data-lucide="folder"></i> My Projects
+              </a>
+          </div>
+      {% endif %}
+  </div>
+</div>
+
+<script>
+  // Dashboard script
+</script>
+{% endblock %}

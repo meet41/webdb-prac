@@ -1,0 +1,225 @@
+{% extends "base.html" %} 
+{% block title %}Dashboard{% endblock %} 
+{% block nav_dashboard %}active{% endblock %} 
+{% block page_name %}Dashboard{% endblock %} 
+
+{% block extra_css %}
+<style>
+  .dash {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    max-width: 1100px;
+  }
+
+  /* Hero */
+  .org-hero {
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 20px;
+    padding: 28px 32px;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .org-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      ellipse at top left,
+      var(--accent-glow, rgba(99, 102, 241, 0.08)) 0%,
+      transparent 60%
+    );
+    pointer-events: none;
+  }
+  .org-hero::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      var(--accent-main),
+      var(--accent-sec, #818cf8),
+      transparent 70%
+    );
+  }
+  .org-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    flex-shrink: 0;
+    background: linear-gradient(
+      135deg,
+      var(--accent-main),
+      var(--accent-sec, #818cf8)
+    );
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: -0.02em;
+    box-shadow: 0 8px 24px rgba(99, 102, 241, 0.35);
+  }
+  .org-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .org-name {
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--t1);
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .org-meta {
+    font-size: 12px;
+    color: var(--t3);
+    margin-top: 6px;
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .org-meta span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .org-meta svg {
+    width: 12px;
+    height: 12px;
+  }
+  .org-code-pill {
+    background: var(--bg-hover);
+    border: 1px solid var(--border-hard);
+    border-radius: 20px;
+    padding: 2px 10px;
+    font-family: monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent-main);
+    letter-spacing: 0.03em;
+  }
+
+  /* Stats */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--stat-color, var(--accent-main));
+    opacity: 0.6;
+  }
+  .stat-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: var(--accent-subtle);
+    border: 1px solid var(--border-glow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent-main);
+    margin-bottom: 2px;
+  }
+  .stat-icon svg {
+    width: 13px;
+    height: 13px;
+  }
+  .stat-val {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--t1);
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--t3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dash">
+  <!-- Hero -->
+  <div class="org-hero">
+    <div class="org-avatar">{{ org_name[0]|upper if org_name else 'O' }}</div>
+    <div class="org-info">
+      <div class="org-name">{{ org_name }}</div>
+      <div class="org-meta">
+        <span><i data-lucide="calendar"></i> Created {{ org_created_at.strftime('%d %B %Y') if org_created_at else '—' }}</span>
+        <!-- <span><i data-lucide="layers"></i> {{ total_projects }} project{{ 's' if total_projects != 1 else '' }}</span>
+        <span class="org-code-pill">{{ org_code }}</span> -->
+      </div>
+    </div>
+    <a href="/api/settings/{{ organization_id }}" class="btn-settings" style="height: 36px; padding: 0 16px; display: flex; align-items: center; gap: 7px; background: var(--bg-hover); border: 1px solid var(--border-hard); border-radius: 10px; color: var(--t2); font-size: 12px; font-weight: 700; text-decoration: none; transition: all 0.15s;">
+      <i data-lucide="settings"></i> Settings
+    </a>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card" style="--stat-color: #6366f1">
+      <div class="stat-icon"><i data-lucide="layers"></i></div>
+      <div class="stat-val">{{ total_projects }}</div>
+      <div class="stat-label">Total Projects</div>
+    </div>
+    <div class="stat-card" style="--stat-color: #f59e0b">
+      <div class="stat-icon" style="color: #f59e0b"><i data-lucide="ticket"></i></div>
+      <div class="stat-val" style="font-size: 14px; letter-spacing: 0; margin-top: 4px">{{ org_code }}</div>
+      <div class="stat-label">Invite Code</div>
+    </div>
+  </div>
+
+  <!-- Welcome Message -->
+  <div style="margin-top: 40px; text-align: center; padding: 60px; background: var(--bg-card); border: 1px dashed var(--border-hard); border-radius: 20px;">
+      <i data-lucide="layout-dashboard" style="width: 48px; height: 48px; color: var(--t3); opacity: 0.5; margin-bottom: 16px;"></i>
+      <h3 style="color: var(--t1); font-weight: 800; margin-bottom: 8px;">Organization Dashboard</h3>
+      <p style="color: var(--t3); font-size: 14px; max-width: 400px; margin: 0 auto;">
+          Welcome to your organization overview. Use the sidebar to manage projects, members, and settings.
+      </p>
+      <div style="margin-top: 24px;">
+          <a href="/api/organization/{{ organization_id }}/projects-directory" class="btn btn-primary">
+              <i data-lucide="folder"></i> Go to Projects
+          </a>
+      </div>
+  </div>
+</div>
+
+<script>
+  const ORG_ID_DASH = "{{ organization_id }}";
+</script>
+{% endblock %}

@@ -1,0 +1,2066 @@
+{% extends "base.html" %} {% block title %}Settings{% endblock %} {% block
+nav_settings %}active{% endblock %} {% block page_name %}Settings{% endblock %}
+{% block extra_css %}
+<style>
+  /* Override content-scroll padding so settings fills edge-to-edge */
+  .content-scroll {
+    padding: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  .settings-root {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    height: 100%;
+  }
+
+  /* ── Left sub-nav sidebar ── */
+  .sn-col {
+    flex: 0 0 220px;
+    border-right: 1px solid var(--border-soft);
+    padding: 20px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: var(--bg-card);
+    overflow-y: auto;
+    height: 100%;
+    box-sizing: border-box;
+  }
+
+  .sn-header {
+    padding: 0 16px 16px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--t1);
+    border-bottom: 1px solid var(--border-soft);
+    margin-bottom: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sn-group-label {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--t3);
+    padding: 12px 16px 4px;
+  }
+
+  .sn-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 1px 8px;
+    padding: 7px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--t2);
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    text-align: left;
+    transition: all 0.1s;
+    white-space: nowrap;
+    width: calc(100% - 16px);
+  }
+  .sn-item svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    opacity: 0.6;
+  }
+  .sn-item:hover {
+    color: var(--t1);
+    background: var(--bg-hover);
+  }
+  .sn-item:hover svg {
+    opacity: 1;
+  }
+  .sn-item.active {
+    color: var(--t1);
+    background: var(--bg-hover);
+    font-weight: 700;
+  }
+  .sn-item.active svg {
+    opacity: 1;
+  }
+  .sn-item.danger:hover {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.07);
+  }
+  .sn-item.danger.active {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.07);
+  }
+
+  .sn-divider {
+    height: 1px;
+    background: var(--border-soft);
+    margin: 8px 0;
+  }
+  .sn-badge {
+    margin-left: auto;
+    background: #ef444420;
+    color: #ef4444;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 20px;
+    display: none;
+  }
+
+  /* ── Right content area ── */
+  .sc-col {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    padding: 36px 48px;
+    background: var(--bg-base);
+    height: 100%;
+    box-sizing: border-box;
+  }
+
+  .sc-page-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--t1);
+    margin-bottom: 28px;
+  }
+
+  /* ── Panels ── */
+  .sc-panel {
+    display: none;
+    flex-direction: column;
+    gap: 32px;
+    max-width: 680px;
+  }
+  .sc-panel.active {
+    display: flex;
+  }
+
+  /* ── Block ── */
+  .sc-block {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sc-block-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--t1);
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .sc-block-title small {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--t3);
+    margin-top: 3px;
+  }
+
+  /* ── Form ── */
+  .sc-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .sc-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--t2);
+  }
+  .sc-input {
+    height: 38px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 7px;
+    padding: 0 12px;
+    color: var(--t1);
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    transition:
+      border 0.15s,
+      box-shadow 0.15s;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .sc-input:focus {
+    border-color: var(--accent-main);
+    box-shadow: 0 0 0 3px var(--accent-glow, rgba(99, 102, 241, 0.15));
+  }
+  .sc-input:read-only {
+    opacity: 0.6;
+    cursor: default;
+  }
+  .sc-hint {
+    font-size: 12px;
+    color: var(--t3);
+    line-height: 1.5;
+  }
+  .sc-save {
+    align-self: flex-start;
+    height: 34px;
+    padding: 0 18px;
+    background: var(--accent-main);
+    color: var(--accent-text, #fff);
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sc-save svg {
+    width: 13px;
+    height: 13px;
+  }
+  .sc-save:hover {
+    opacity: 0.9;
+  }
+  .sc-save:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* ── Info rows ── */
+  .info-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .info-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-soft);
+    font-size: 13px;
+    gap: 12px;
+  }
+  .info-row:last-child {
+    border-bottom: none;
+  }
+  .info-lbl {
+    color: var(--t3);
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .info-val {
+    color: var(--t1);
+    font-weight: 700;
+    text-align: right;
+    font-family: monospace;
+    font-size: 13px;
+  }
+  .info-val.normal {
+    font-family: inherit;
+  }
+
+  /* ── Role pill ── */
+  .rp {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .rp.owner {
+    background: #f59e0b18;
+    color: #f59e0b;
+    border: 1px solid #f59e0b30;
+  }
+  .rp.member {
+    background: var(--bg-hover);
+    color: var(--t2);
+    border: 1px solid var(--border-hard);
+  }
+  .rp.admin {
+    background: var(--accent-subtle);
+    color: var(--accent-main);
+    border: 1px solid var(--border-glow);
+  }
+  .rp.developer {
+    background: var(--bg-hover);
+    color: var(--t2);
+    border: 1px solid var(--border-hard);
+  }
+
+  /* ── Invite code ── */
+  .invite-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 8px;
+    padding: 8px 12px;
+  }
+  .invite-code {
+    flex: 1;
+    font-family: monospace;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--t1);
+    letter-spacing: 0.08em;
+    padding-left: 4px;
+  }
+  .copy-btn {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 6px;
+    background: var(--bg-hover);
+    border: 1px solid var(--border-hard);
+    color: var(--t2);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .copy-btn svg {
+    width: 12px;
+    height: 12px;
+  }
+  .copy-btn:hover {
+    border-color: var(--t1);
+    color: var(--t1);
+  }
+  .copy-btn.done {
+    border-color: #10b981;
+    color: #10b981;
+    background: #10b98112;
+  }
+
+  /* ── People list ── */
+  .people-list {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border-hard);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--bg-card);
+  }
+  .prow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-soft);
+    transition: background 0.12s;
+  }
+  .prow:last-child {
+    border-bottom: none;
+  }
+  .prow:hover {
+    background: var(--bg-hover);
+  }
+  .pav {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .pav.accent {
+    background: var(--accent-subtle);
+    border: 1px solid var(--border-glow);
+    color: var(--accent-main);
+  }
+  .pav.grey {
+    background: var(--bg-hover);
+    border: 1px solid var(--border-hard);
+    color: var(--t3);
+  }
+  .pav.green {
+    background: #10b98118;
+    border: 1px solid #10b98130;
+    color: #10b981;
+  }
+  .pinfo {
+    flex: 1;
+    min-width: 0;
+  }
+  .pname {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--t1);
+    margin-bottom: 2px;
+  }
+  .psub {
+    font-size: 12px;
+    color: var(--t3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ── Action buttons ── */
+  .ab {
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .ab svg {
+    width: 11px;
+    height: 11px;
+  }
+  .ab.grant {
+    background: #10b98110;
+    border-color: #10b98135;
+    color: #10b981;
+  }
+  .ab.grant:hover {
+    background: #10b981;
+    border-color: #10b981;
+    color: #fff;
+  }
+  .ab.revoke {
+    background: #ef444410;
+    border-color: #ef444435;
+    color: #ef4444;
+  }
+  .ab.revoke:hover {
+    background: #ef4444;
+    border-color: #ef4444;
+    color: #fff;
+  }
+  .ab.approve {
+    background: #10b98115;
+    border-color: #10b981;
+    color: #10b981;
+  }
+  .ab.approve:hover {
+    background: #10b981;
+    color: #fff;
+  }
+  .ab.reject {
+    background: #ef444415;
+    border-color: #ef4444;
+    color: #ef4444;
+  }
+  .ab.reject:hover {
+    background: #ef4444;
+    color: #fff;
+  }
+  .owner-tag {
+    font-size: 12px;
+    color: var(--t3);
+    font-style: italic;
+    flex-shrink: 0;
+  }
+
+  /* ── Project tabs ── */
+  .proj-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .ptab {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    color: var(--t2);
+    cursor: pointer;
+    transition: all 0.13s;
+  }
+  .ptab:hover {
+    color: var(--t1);
+    border-color: var(--t1);
+  }
+  .ptab.active {
+    background: var(--t4);
+    color: var(--bg-base);
+    border-color: var(--t1);
+  }
+
+  /* ── Sub-section header ── */
+  .list-header {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--t3);
+    margin: 20px 0 10px;
+  }
+  .list-header:first-of-type {
+    margin-top: 0;
+  }
+  .list-header .lc {
+    background: var(--bg-hover);
+    border: 1px solid var(--border-hard);
+    border-radius: 20px;
+    padding: 2px 7px;
+    font-weight: 700;
+    font-size: 11px;
+    color: var(--t3);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  /* ── Empty state ── */
+  .s-empty {
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--t3);
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    border: 1px dashed var(--border-hard);
+    border-radius: 10px;
+    background: var(--bg-card);
+  }
+  .s-empty svg {
+    width: 26px;
+    height: 26px;
+    opacity: 0.4;
+  }
+  .s-empty-t {
+    font-weight: 700;
+    color: var(--t2);
+    font-size: 14px;
+  }
+  .s-empty-s {
+    font-size: 13px;
+    max-width: 260px;
+    line-height: 1.6;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .spinning {
+    animation: spin 0.8s linear infinite;
+  }
+
+  /* ── Danger zone ── */
+  .danger-block {
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--bg-card);
+  }
+  .danger-block-head {
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(239, 68, 68, 0.15);
+    background: rgba(239, 68, 68, 0.04);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .danger-block-head svg {
+    width: 15px;
+    height: 15px;
+    color: #ef4444;
+  }
+  .danger-block-head span {
+    font-size: 13px;
+    font-weight: 700;
+    color: #ef4444;
+  }
+  .danger-block-body {
+    padding: 16px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .danger-text-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--t1);
+    margin-bottom: 5px;
+  }
+  .danger-text-desc {
+    font-size: 13px;
+    color: var(--t3);
+    line-height: 1.6;
+    max-width: 400px;
+  }
+  .del-btn {
+    flex-shrink: 0;
+    height: 34px;
+    padding: 0 14px;
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .del-btn svg {
+    width: 13px;
+    height: 13px;
+  }
+  .del-btn:hover {
+    background: #ef4444;
+    color: #fff;
+  }
+
+  /* ── Modal ── */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(6px);
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-bg.open {
+    display: flex;
+  }
+  .modal {
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 12px;
+    padding: 30px;
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    animation: popIn 0.18s ease;
+  }
+  @keyframes popIn {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  .modal-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: #ef4444;
+  }
+  .modal-desc {
+    font-size: 13px;
+    color: var(--t2);
+    line-height: 1.65;
+  }
+  .modal-warn {
+    background: rgba(239, 68, 68, 0.06);
+    border: 1px solid rgba(239, 68, 68, 0.2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--t2);
+  }
+  .modal-lbl {
+    font-size: 13px;
+    color: var(--t3);
+    margin-bottom: 7px;
+  }
+  .modal-input {
+    height: 42px;
+    background: var(--bg-base);
+    border: 1px solid var(--border-hard);
+    border-radius: 8px;
+    padding: 0 14px;
+    color: var(--t1);
+    font-size: 13px;
+    font-family: monospace;
+    outline: none;
+    width: 100%;
+    box-sizing: border-box;
+    transition:
+      border 0.15s,
+      box-shadow 0.15s;
+  }
+  .modal-input:focus {
+    border-color: #ef4444;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+  }
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 4px;
+  }
+  .modal-cancel {
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--bg-hover);
+    border: 1px solid var(--border-hard);
+    color: var(--t2);
+    cursor: pointer;
+    transition: all 0.13s;
+  }
+  .modal-cancel:hover {
+    color: var(--t1);
+    border-color: var(--t1);
+  }
+  .modal-confirm {
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    color: #ef4444;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .modal-confirm svg {
+    width: 13px;
+    height: 13px;
+  }
+  .modal-confirm:not(:disabled):hover {
+    background: #ef4444;
+    color: #fff;
+  }
+  .modal-confirm:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+  /* ── Approve modal overrides ── */
+  #approveModal .modal-title {
+    color: #10b981;
+  }
+  #approveModal .modal-confirm {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.4);
+    color: #10b981;
+  }
+  #approveModal .modal-confirm:not(:disabled):hover {
+    background: #10b981;
+    color: #fff;
+  }
+
+  /* ── Stylish "Gen Z" Domain Control UI ── */
+  .domain-container {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: relative;
+  }
+  .domain-hero {
+    background: linear-gradient(135deg, var(--accent-main) 0%, #a855f7 100%);
+    border-radius: 14px;
+    padding: 16px 20px;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 8px 20px -8px rgba(99, 102, 241, 0.4);
+  }
+  .domain-hero::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 200px;
+    height: 200px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    filter: blur(30px);
+  }
+  .domain-hero-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 1;
+  }
+  .domain-hero-label {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    opacity: 0.85;
+  }
+  .domain-hero-value {
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+  .domain-hero-badge {
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(4px);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    z-index: 1;
+  }
+
+  .domain-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+  }
+  .domain-section-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--t2);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .domain-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 8px;
+    max-height: 140px;
+    overflow-y: auto;
+    padding: 4px;
+    margin: 4px -4px;
+  }
+  /* Custom scrollbar for grid */
+  .domain-grid::-webkit-scrollbar { width: 4px; }
+  .domain-grid::-webkit-scrollbar-track { background: transparent; }
+  .domain-grid::-webkit-scrollbar-thumb { background: var(--border-soft); border-radius: 10px; }
+
+  .domain-glass-chip {
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 10px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .domain-glass-chip:hover {
+    transform: translateY(-1px);
+    border-color: var(--accent-main);
+    box-shadow: 0 4px 12px -5px rgba(99, 102, 241, 0.3);
+  }
+  .domain-glass-chip span {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--t1);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .domain-glass-remove {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--bg-hover);
+    border: none;
+    color: var(--t3);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .domain-glass-remove:hover {
+    background: #ef4444;
+    color: #fff;
+  }
+
+  .domain-cmd-bar {
+    display: flex;
+    background: var(--bg-card);
+    border: 2px solid var(--border-hard);
+    border-radius: 12px;
+    padding: 4px;
+    gap: 4px;
+    transition: all 0.2s;
+  }
+  .domain-cmd-bar:focus-within {
+    border-color: var(--accent-main);
+    box-shadow: 0 0 0 4px var(--accent-glow);
+  }
+  .domain-cmd-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    padding: 0 10px;
+    color: var(--t1);
+    font-size: 13px;
+    font-weight: 600;
+    outline: none;
+  }
+  .domain-cmd-btn {
+    background: var(--accent-main);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .domain-alert-float {
+    position: fixed;
+    bottom: 32px;
+    right: 32px;
+    z-index: 2000;
+    display: none;
+    flex-direction: column;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+  .domain-alert {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 800;
+    box-shadow: 0 20px 40px -10px rgba(0,0,0,0.3);
+    animation: toastIn 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    pointer-events: auto;
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #fff;
+  }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(100%) scale(0.9); }
+    to { opacity: 1; transform: translateX(0) scale(1); }
+  }
+  .domain-alert.error { 
+    background: #ef4444; 
+    box-shadow: 0 10px 30px -5px rgba(239, 68, 68, 0.4);
+  }
+  .domain-alert.success { 
+    background: #10b981; 
+    box-shadow: 0 10px 30px -5px rgba(16, 185, 129, 0.4);
+  }
+</style>
+{% endblock %} {% block content %}
+
+<div class="settings-root">
+  <!-- ── Left sub-nav ── -->
+  <aside class="sn-col">
+    <div class="sn-header">{{ org_name }}</div>
+
+    <div class="sn-group-label">Organization</div>
+    <button
+      class="sn-item active"
+      id="sn-general"
+      onclick="show('general', 'General')"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="12" cy="12" r="3" />
+        <path
+          d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"
+        />
+      </svg>
+      General
+    </button>
+
+    {% if role == "OWNER" %}
+    <button
+      class="sn-item"
+      id="sn-members"
+      onclick="show('members', 'Members')"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+      </svg>
+      Members
+    </button>
+
+    <div class="sn-group-label">Access Control</div>
+    <button
+      class="sn-item"
+      id="sn-access"
+      onclick="show('access', 'Project Access')"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+      </svg>
+      Projects Access
+    </button>
+
+
+    <button
+      class="sn-item"
+      id="sn-domain"
+      onclick="show('domain', 'Domain Control')"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <line x1="2" y1="12" x2="22" y2="12" />
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+      </svg>
+      Domain Control
+    </button>
+
+    <button
+      class="sn-item"
+      id="sn-requests"
+      onclick="show('requests', 'Join Requests')"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <polyline points="16 11 18 13 22 9" />
+      </svg>
+      Join Requests
+      <span class="sn-badge" id="req-badge">0</span>
+    </button>
+
+    <div class="sn-divider"></div>
+    <button
+      class="sn-item danger"
+      id="sn-danger"
+      onclick="show('danger', 'Danger Zone')"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+        />
+        <line x1="12" y1="9" x2="12" y2="13" />
+        <line x1="12" y1="17" x2="12.01" y2="17" />
+      </svg>
+      Delete Organization
+    </button>
+    {% endif %}
+  </aside>
+
+  <!-- ── Right content ── -->
+  <div class="sc-col">
+    <div class="sc-page-title" id="dynamic-page-title">General</div>
+
+    <!-- General panel -->
+    <div class="sc-panel active" id="panel-general">
+      <div class="sc-block">
+        <div class="sc-block-title">
+          Organization name
+          <small>The display name for your organization across SimpHook.</small>
+        </div>
+        <div class="sc-field">
+          <label class="sc-label">Name</label>
+          <input
+            class="sc-input"
+            id="rename-input"
+            value="{{ org_name }}"
+            readonly
+            style="cursor: default; background: var(--bg-hover); opacity: 0.8;"
+          />
+          <!-- <span class="sc-hint"
+            >Used in the sidebar, emails, and team-facing interfaces.</span
+          > -->
+        </div>
+      </div>
+
+      <div class="sc-block">
+        <div class="sc-block-title">Organization details</div>
+        <div class="info-grid">
+          <div class="info-row">
+            <span class="info-lbl">Organization ID</span>
+            <span class="info-val">#{{ organization_id }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-lbl">Your role</span>
+            <span class="rp {{ role | lower }}">{{ role }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-lbl">Created</span>
+            <span class="info-val normal"
+              >{{ org_created_at.strftime('%d %B %Y') if org_created_at else '—'
+              }}</span
+            >
+          </div>
+        </div>
+      </div>
+
+      {% if role == "OWNER" %}
+      <div class="sc-block">
+        <div class="sc-block-title">
+          Invite code
+          <small>Share this code so teammates can submit a join request.</small>
+        </div>
+        <div class="invite-row">
+          <span class="invite-code" id="inviteVal">{{ org_code }}</span>
+          <button class="copy-btn" id="copyBtn" onclick="copyInvite()">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              id="copyIc"
+            >
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+              <path
+                d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+              />
+            </svg>
+            Copy
+          </button>
+        </div>
+      </div>
+      {% else %}
+      <div class="sc-block">
+        <div class="sc-block-title">Your access</div>
+        <p
+          style="font-size: 13px; color: var(--t3); line-height: 1.7; margin: 0"
+        >
+          You have <strong style="color: var(--t1)">{{ role }}</strong> access
+          to this organization. You can view and work within projects assigned
+          to you.<br /><br />
+          Contact your organization owner to be added to more projects or to
+          change your role.
+        </p>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if role == "OWNER" %}
+
+    <!-- Members panel -->
+    <div class="sc-panel" id="panel-members">
+      <div class="sc-block">
+        <div class="sc-block-title">
+          Organization members
+          <small>Everyone who currently has access to this organization.</small>
+        </div>
+        <div id="member-list-wrap">
+          <div class="s-empty" style="border: none">
+            <svg
+              class="spinning"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <line x1="12" y1="2" x2="12" y2="6" />
+              <line x1="12" y1="18" x2="12" y2="22" />
+              <line x1="4.93" y1="4.93" x2="7.76" y2="7.76" />
+              <line x1="16.24" y1="16.24" x2="19.07" y2="19.07" />
+              <line x1="2" y1="12" x2="6" y2="12" />
+              <line x1="18" y1="12" x2="22" y2="12" />
+              <line x1="4.93" y1="19.07" x2="7.76" y2="16.24" />
+              <line x1="16.24" y1="7.76" x2="19.07" y2="4.93" />
+            </svg>
+            Loading…
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Project Access panel -->
+    <div class="sc-panel" id="panel-access">
+      <div class="sc-block">
+        <div class="sc-block-title">
+          Manage project access
+          <small
+            >Control which organization members can access specific
+            projects.</small
+          >
+        </div>
+        <div class="proj-tabs" id="access-proj-tabs">
+          <span
+            style="
+              font-size: 13px;
+              color: var(--t3);
+              display: flex;
+              align-items: center;
+              gap: 6px;
+            "
+          >
+            <svg
+              class="spinning"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              style="width: 14px; height: 14px; opacity: 0.5"
+            >
+              <line x1="12" y1="2" x2="12" y2="6" />
+              <line x1="12" y1="18" x2="12" y2="22" />
+              <line x1="4.93" y1="4.93" x2="7.76" y2="7.76" />
+              <line x1="16.24" y1="16.24" x2="19.07" y2="19.07" />
+              <line x1="2" y1="12" x2="6" y2="12" />
+              <line x1="18" y1="12" x2="22" y2="12" />
+              <line x1="4.93" y1="19.07" x2="7.76" y2="16.24" />
+              <line x1="16.24" y1="7.76" x2="19.07" y2="4.93" />
+            </svg>
+            Loading projects…
+          </span>
+        </div>
+        <div class="list-header">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="width: 11px; height: 11px; color: #24a178"
+          >     
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+            <polyline points="22 4 12 14.01 9 11.01" />
+          </svg>
+          Has access <span class="lc" id="access-count">0</span>
+        </div>
+        <div id="access-member-list">
+          <div class="s-empty">
+            <div class="s-empty-s">Select a project above</div>
+          </div>
+        </div>
+        <div class="list-header">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="width: 11px; height: 11px; color: var(--t3)"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+          </svg>
+          No access <span class="lc" id="noaccess-count">0</span>
+        </div>
+        <div id="noaccess-member-list">
+          <div class="s-empty">
+            <div class="s-empty-s">Select a project above</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Domain Control panel -->
+    <div class="sc-panel" id="panel-domain">
+      <div class="domain-container">
+        <!-- Floating Alert Messages -->
+        <div id="domain-alert-wrap" class="domain-alert-float">
+          <div id="domain-error" class="domain-alert error" style="display: none;"></div>
+          <div id="domain-success" class="domain-alert success" style="display: none;"></div>
+        </div>
+
+        <div class="sc-block-title" style="border:none; padding:0; margin-bottom:4px;">
+          Domain Control
+          <small>Manage email-based join permissions.</small>
+        </div>
+
+        <!-- Compact Hero Bar -->
+        <div class="domain-hero">
+          <div class="domain-hero-info">
+            <div class="domain-hero-label">Registered Domain</div>
+            <div id="domain-name-display" class="domain-hero-value">Loading...</div>
+          </div>
+          <!-- <div class="domain-hero-badge">Verified</div> -->
+        </div>
+
+        <!-- Subdomains Section -->
+        <div class="domain-section-header">
+          <div class="domain-section-title">Allowed Subdomains</div>
+        </div>
+        <div id="subdomain-list" class="domain-grid">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Add Rule Bar -->
+        <div class="domain-cmd-bar">
+          <input
+            id="new-subdomain-input"
+            type="text"
+            class="domain-cmd-input"
+            placeholder="Type subdomain (e.g. org, edu)..."
+            onkeydown="if(event.key==='Enter') addSubdomain()"
+          />
+          <button class="domain-cmd-btn" onclick="addSubdomain()">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            Add
+          </button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Join Requests panel -->
+    <div class="sc-panel" id="panel-requests">
+      <div class="sc-block">
+        <div class="sc-block-title">
+          Pending approvals
+          <small id="req-subtitle"
+            >People who want to join your organization.</small
+          >
+        </div>
+        <div id="req-list-wrap">
+          <div class="s-empty" style="border: none">
+            <svg
+              class="spinning"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <line x1="12" y1="2" x2="12" y2="6" />
+              <line x1="12" y1="18" x2="12" y2="22" />
+              <line x1="4.93" y1="4.93" x2="7.76" y2="7.76" />
+              <line x1="16.24" y1="16.24" x2="19.07" y2="19.07" />
+              <line x1="2" y1="12" x2="6" y2="12" />
+              <line x1="18" y1="12" x2="22" y2="12" />
+              <line x1="4.93" y1="19.07" x2="7.76" y2="16.24" />
+              <line x1="16.24" y1="7.76" x2="19.07" y2="4.93" />
+            </svg>
+            Loading…
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Danger Zone panel -->
+    <div class="sc-panel" id="panel-danger">
+      <div class="sc-block">
+        <div
+          class="sc-block-title"
+          style="color: #ef4444; border-bottom-color: rgba(239, 68, 68, 0.2)"
+        >
+          Destructive Actions
+          <small style="color: var(--t3)"
+            >Irreversible actions. Proceed with extreme caution.</small
+          >
+        </div>
+        <div class="danger-block">
+          <div class="danger-block-head">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <polyline points="3 6 5 6 21 6" />
+              <path
+                d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"
+              />
+            </svg>
+            <span>Delete organization</span>
+          </div>
+          <div class="danger-block-body">
+            <div>
+              <div class="danger-text-title">Delete {{ org_name }}</div>
+              <div class="danger-text-desc">
+                Permanently deletes this organization and
+                <em>everything</em> inside it — all projects, sources,
+                destinations, connections, and webhook history. All team members
+                lose access immediately. <strong>Cannot be undone.</strong>
+              </div>
+            </div>
+            <button class="del-btn" onclick="openDelModal()">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <polyline points="3 6 5 6 21 6" />
+                <path
+                  d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"
+                />
+              </svg>
+              Delete
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {% endif %}
+  </div>
+</div>
+
+<!-- Approve Join Request Modal -->
+<div class="modal-bg" id="approveModal">
+  <div class="modal">
+    <div class="modal-title">Approve join request</div>
+    <div class="modal-desc" id="approve-modal-desc">
+      Approving this request will add the user as a member of your organization.
+      Optionally, grant them access to one or more projects now.
+    </div>
+    <div id="approve-project-list" style="margin: 14px 0; max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;">
+      <div style="font-size:13px;color:var(--t3)">Loading projects…</div>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeApproveModal()">Cancel</button>
+      <button class="modal-confirm" id="approve-confirm-btn" onclick="doApproveReq()">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        Approve
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete modal -->
+<div class="modal-bg" id="delModal">
+  <div class="modal">
+    <div class="modal-title">Delete organization</div>
+    <div class="modal-desc">
+      You're about to permanently delete
+      <strong style="color: var(--t1)">{{ org_name }}</strong>. All projects,
+      sources, destinations, connections and webhook data will be erased. Every
+      team member will lose access immediately.
+    </div>
+    <div class="modal-warn">
+      ⚠ This action is <strong>irreversible</strong>. There is no undo, no
+      recovery, no grace period.
+    </div>
+    <div>
+      <div class="modal-lbl">
+        Type
+        <strong style="color: var(--t1); font-family: monospace">DELETE</strong>
+        to confirm
+      </div>
+      <input
+        class="modal-input"
+        id="del-confirm-input"
+        placeholder="DELETE"
+        oninput="checkDel()"
+        autocomplete="off"
+        spellcheck="false"
+      />
+    </div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeDelModal()">Cancel</button>
+      <button
+        class="modal-confirm"
+        id="del-btn"
+        disabled
+        onclick="doDeleteOrg()"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <polyline points="3 6 5 6 21 6" />
+          <path
+            d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"
+          />
+        </svg>
+        Delete forever
+      </button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block extra_js %}
+<script>
+  // ORG_ID and ORG_NAME are declared by base.html — do NOT redeclare them here
+  // (duplicate `const` in the same page scope causes a SyntaxError that kills
+  //  the entire base.html script: project switcher, dashboard link, theme toggle
+  //  all stop working).
+  const ROLE = "{{ role }}";
+
+  const SPIN_SVG = `<svg class="spinning" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;opacity:.5"><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/></svg>`;
+
+  function av(name, cls = "accent") {
+    return `<div class="pav ${cls}">${(name || "?")[0].toUpperCase()}</div>`;
+  }
+  function rp(role) {
+    return `<span class="rp ${(role || "").toLowerCase()}">${role}</span>`;
+  }
+  const ICONS = {
+    grant: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>`,
+    revoke: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="22" y1="11" x2="16" y2="11"/></svg>`,
+    approve: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+    reject: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+  };
+  function btn(cls, label, onclick) {
+    return `<button class="ab ${cls}" onclick="${onclick}">${ICONS[cls] || ""} ${label}</button>`;
+  }
+  function emptyState(title, sub) {
+    return `<div class="s-empty"><div class="s-empty-t">${title}</div><div class="s-empty-s">${sub}</div></div>`;
+  }
+  function loadingState(el, msg = "Loading…") {
+    el.innerHTML = `<div class="s-empty" style="border:none">${SPIN_SVG} ${msg}</div>`;
+  }
+
+  // Panel switching
+  function show(name, titleText) {
+    document
+      .querySelectorAll(".sc-panel")
+      .forEach((p) => p.classList.remove("active"));
+    document
+      .querySelectorAll(".sn-item")
+      .forEach((b) => b.classList.remove("active"));
+    document.getElementById("panel-" + name).classList.add("active");
+    document.getElementById("sn-" + name).classList.add("active");
+    document.getElementById("dynamic-page-title").innerText = titleText;
+    // Scroll right pane to top on panel switch
+    document.querySelector(".sc-col").scrollTop = 0;
+    if (name === "members") loadMembers();
+    if (name === "access") loadAccess();
+    if (name === "requests") loadRequests();
+    if (name === "domain") loadDomain();
+  }
+
+  // Rename
+  const renameInput = document.getElementById("rename-input");
+  const renameBtn = document.getElementById("rename-btn");
+  if (renameInput && renameBtn) {
+    renameInput.addEventListener("input", () => {
+      const v = renameInput.value.trim();
+      renameBtn.disabled = !v || v === ORG_NAME;
+    });
+  }
+  async function renameOrg() {
+    toast("Rename not yet available via API", "info");
+  }
+  async function removeMember(userId) {
+    if (
+      !confirm(
+        "Remove this member from the organization? They will lose access to all projects.",
+      )
+    )
+      return;
+    try {
+      const res = await fetch(`/api/organization/${ORG_ID}/members/${userId}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data.detail || "Failed to remove member", "err");
+        return;
+      }
+      toast("Member removed successfully", "ok");
+      loadMembers();
+    } catch (e) {
+      toast("Error removing member", "err");
+    }
+  }
+
+  function copyInvite() {
+    navigator.clipboard
+      .writeText(document.getElementById("inviteVal").textContent.trim())
+      .then(() => {
+        const b = document.getElementById("copyBtn");
+        b.classList.add("done");
+        b.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px"><polyline points="20 6 9 17 4 12"/></svg> Copied!`;
+        setTimeout(() => {
+          b.classList.remove("done");
+          b.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy`;
+        }, 2200);
+      });
+  }
+
+  async function loadMembers() {
+  const wrap = document.getElementById("member-list-wrap");
+  loadingState(wrap);
+  try {
+    const members = await fetch(`/api/organization/${ORG_ID}/members/all`).then((r) => r.json());
+    if (!members.length) {
+      wrap.innerHTML = emptyState("No members yet", "Approve join requests to add team members.");
+      return;
+    }
+    wrap.innerHTML = `<div class="people-list">${members
+      .map((m) => `
+  <div class="prow">
+    ${av(m.name)}
+    <div class="pinfo"><div class="pname">${m.name}</div><div class="psub">${m.email}</div></div>
+    ${rp(m.role)}
+    ${ROLE === "OWNER" && m.role !== "OWNER" ? `<button class="btn btn-sm" style="margin-left:auto;background:var(--st-bad-bg);color:var(--st-bad);border:1px solid var(--st-bad);padding:4px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;" onclick="removeMember(${m.user_id})">Remove</button>` : ""}
+  </div>`)
+      .join("")}</div>`;
+  } catch (e) {
+    wrap.innerHTML = emptyState("Failed to load", "Please refresh and try again.");
+  }
+}
+
+  let allProjects = [],
+    activePid = null;
+  async function loadAccess() {
+    const tabsEl = document.getElementById("access-proj-tabs");
+    tabsEl.innerHTML = `<span style="font-size:13px;color:var(--t3);display:flex;align-items:center;gap:6px">${SPIN_SVG} Loading…</span>`;
+    try {
+      allProjects = await fetch(
+        `/api/organization/${ORG_ID}/projects/list`,
+      ).then((r) => r.json());
+      if (!allProjects.length) {
+        tabsEl.innerHTML = `<span style="font-size:13px;color:var(--t3)">No projects yet.</span>`;
+        return;
+      }
+      renderTabs();
+      selectProject(allProjects[0].id);
+    } catch (e) {
+      tabsEl.innerHTML = `<span style="font-size:13px;color:#ef4444">Failed to load projects.</span>`;
+    }
+  }
+
+  function renderTabs() {
+    document.getElementById("access-proj-tabs").innerHTML = allProjects
+      .map(
+        (p) =>
+          `<button class="ptab${p.id === activePid ? " active" : ""}" onclick="selectProject(${p.id})" id="ptab-${p.id}">${p.project_name}</button>`,
+      )
+      .join("");
+  }
+
+  async function selectProject(pid) {
+    activePid = pid;
+    renderTabs();
+    const withEl = document.getElementById("access-member-list"),
+      noEl = document.getElementById("noaccess-member-list");
+    withEl.innerHTML = `<div style="padding:12px 0;display:flex;align-items:center;gap:7px;font-size:13px;color:var(--t3)">${SPIN_SVG} Loading…</div>`;
+    noEl.innerHTML = "";
+    try {
+      const mData = await fetch(
+        `/api/organization/${ORG_ID}/project/${pid}/members`,
+        { headers: { Accept: "application/json" } },
+      ).then((r) => r.json());
+      const proj = mData.members || [];
+      const projIds = new Set(proj.map((m) => m.user_id));
+      document.getElementById("access-count").textContent = proj.length;
+      withEl.innerHTML = proj.length
+        ? `<div class="people-list">${proj.map((m) => `<div class="prow">${av(m.name, "green")}<div class="pinfo"><div class="pname">${m.name}</div><div class="psub">${m.email}</div></div>${rp(m.role)}${m.role !== "admin" && m.role !== "OWNER" ? btn("revoke", "Revoke", `revokeOne(${pid},${m.user_id})`) : ` <span class="owner-tag">Owner</span>`}</div>`).join("")}</div>`
+        : emptyState("No members", "No one has access to this project yet.");
+      const allMembersRes = await fetch(
+        `/api/organization/${ORG_ID}/members/all`,
+      )
+        .then((r) => r.json())
+        .catch(() => []);
+      const orgMap = new Map();
+      allMembersRes.forEach((m) => orgMap.set(m.user_id, m));
+      const notIn = [...orgMap.values()].filter((m) => !projIds.has(m.user_id));
+      document.getElementById("noaccess-count").textContent = notIn.length;
+      noEl.innerHTML = notIn.length
+        ? `<div class="people-list">${notIn.map((m) => `<div class="prow">${av(m.name, "grey")}<div class="pinfo"><div class="pname">${m.name}</div><div class="psub">${m.email}</div></div>${btn("grant", "Grant access", `grantOne(${pid},${m.user_id})`)} </div>`).join("")}</div>`
+        : emptyState(
+            "All set",
+            "Every org member already has access to this project.",
+          );
+    } catch (e) {
+      withEl.innerHTML = emptyState("Failed to load", "Please try again.");
+    }
+  }
+
+  async function revokeOne(pid, uid) {
+    const r = await fetch(
+      `/api/organization/${ORG_ID}/project/${pid}/remove_access`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Accept: "application/json",
+        },
+        body: `user_ids=${uid}`,
+      },
+    );
+    r.ok
+      ? (toast("Access revoked", "ok"), selectProject(pid))
+      : toast((await r.json().catch(() => ({}))).detail || "Failed", "err");
+  }
+  async function grantOne(pid, uid) {
+    const r = await fetch(
+      `/api/organization/${ORG_ID}/project/${pid}/give_access`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Accept: "application/json",
+        },
+        body: `user_ids=${uid}`,
+      },
+    );
+    r.ok
+      ? (toast("Access granted", "ok"), selectProject(pid))
+      : toast((await r.json().catch(() => ({}))).detail || "Failed", "err");
+  }
+
+  async function loadRequests() {
+    const wrap = document.getElementById("req-list-wrap");
+    loadingState(wrap);
+    try {
+      const data = await fetch("/api/organization/join-requests").then((r) =>
+        r.json(),
+      );
+      updateBadge(data.length);
+      document.getElementById("req-subtitle").textContent = data.length
+        ? `${data.length} pending request${data.length !== 1 ? "s" : ""}`
+        : "No pending requests.";
+      if (!data.length) {
+        wrap.innerHTML = `<div class="s-empty" style="border:none"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><div class="s-empty-t">All clear</div><div class="s-empty-s">No pending join requests right now.</div></div>`;
+        return;
+      }
+      wrap.innerHTML = `<div class="people-list">${data.map((r) => `<div class="prow">${av(r.name || "U", "grey")}<div class="pinfo"><div class="pname">${r.name || "User #" + r.user_id}</div><div class="psub">Requested ${r.requested_at ? new Date(r.requested_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "recently"}</div></div><div style="display:flex;gap:6px;flex-shrink:0">${btn("approve", "Approve", `handleReq(${r.id},'approve')`)}${btn("reject", "Reject", `handleReq(${r.id},'reject')`)}</div></div>`).join("")}</div>`;
+    } catch (e) {
+      wrap.innerHTML = emptyState(
+        "Failed to load",
+        "Please refresh and try again.",
+      );
+    }
+  }
+
+  let pendingApproveId = null;
+
+  async function handleReq(id, action) {
+    if (action === "approve") {
+      pendingApproveId = id;
+      await openApproveModal();
+      return;
+    }
+    // reject path
+    const r = await fetch("/api/organization/reject", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ request_id: id }),
+    });
+    r.ok
+      ? (toast("Request rejected", "ok"), loadRequests())
+      : toast("Action failed", "err");
+  }
+
+  async function openApproveModal() {
+    document.getElementById("approveModal").classList.add("open");
+    const listEl = document.getElementById("approve-project-list");
+    listEl.innerHTML = `<div style="font-size:13px;color:var(--t3)">Loading projects…</div>`;
+    try {
+      const projects = await fetch(`/api/organization/${ORG_ID}/projects/list`).then(r => r.json());
+      if (!projects.length) {
+        listEl.innerHTML = `<div style="font-size:13px;color:var(--t3)">No projects yet — member will be added to the org only.</div>`;
+        return;
+      }
+      listEl.innerHTML = projects.map(p => `
+        <label style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:7px;background:var(--s2);cursor:pointer;font-size:13px;color:var(--t1)">
+          <input type="checkbox" value="${p.id}" style="accent-color:var(--accent,#6366f1);width:15px;height:15px;cursor:pointer;" />
+          ${p.project_name}
+        </label>`).join("");
+    } catch {
+      listEl.innerHTML = `<div style="font-size:13px;color:#ef4444">Failed to load projects.</div>`;
+    }
+  }
+
+  function closeApproveModal() {
+    document.getElementById("approveModal").classList.remove("open");
+    pendingApproveId = null;
+  }
+
+  async function doApproveReq() {
+    if (!pendingApproveId) return;
+    const checked = [...document.querySelectorAll("#approve-project-list input[type=checkbox]:checked")];
+    const project_ids = checked.map(c => parseInt(c.value));
+    const btn = document.getElementById("approve-confirm-btn");
+    btn.disabled = true;
+    try {
+      const r = await fetch("/api/organization/approve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ request_id: pendingApproveId, project_ids }),
+      });
+      if (r.ok) {
+        toast("Request approved", "ok");
+        closeApproveModal();
+        loadRequests();
+        // Refresh project access panel if it is currently visible and a project is selected
+        if (activePid !== null) {
+          selectProject(activePid);
+        }
+      } else {
+        toast((await r.json().catch(() => ({}))).detail || "Action failed", "err");
+      }
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function updateBadge(n) {
+    const b = document.getElementById("req-badge");
+    if (!b) return;
+    b.textContent = n;
+    b.style.display = n > 0 ? "inline" : "none";
+  }
+
+  function openDelModal() {
+    document.getElementById("delModal").classList.add("open");
+  }
+  function closeDelModal() {
+    document.getElementById("delModal").classList.remove("open");
+    document.getElementById("del-confirm-input").value = "";
+    checkDel();
+  }
+  function checkDel() {
+    document.getElementById("del-btn").disabled =
+      document.getElementById("del-confirm-input").value.trim() !== "DELETE";
+  }
+
+  async function doDeleteOrg() {
+    const r = await fetch("/api/organization/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ org_id: parseInt(ORG_ID) }),
+    });
+    if (r.ok) {
+      toast("Organization deleted. Redirecting…", "ok");
+      setTimeout(() => (window.location.href = "/auth/login"), 1800);
+    } else {
+      toast(
+        (await r.json().catch(() => ({}))).detail || "Failed to delete",
+        "err",
+      );
+      closeDelModal();
+    }
+  }
+
+  function toast(msg, type) {
+    const t = document.createElement("div");
+    t.className = "toast " + (type === "info" ? "ok" : type);
+    const icons = {
+      ok: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><polyline points="20 6 9 17 4 12"/></svg>`,
+      err: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+    };
+    t.innerHTML = (icons[type] || "") + " " + msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3200);
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    // Auto-open Join Requests panel when linked from the bell notification
+    if (window.location.hash === "#join-requests") {
+      show("requests", "Join Requests");
+    }
+
+    if (ROLE === "OWNER") {
+      fetch("/api/organization/join-requests")
+        .then((r) => r.json())
+        .then((d) => updateBadge(d.length))
+        .catch(() => {});
+    }
+  });
+
+  // ── DOMAIN CONTROL ─────────────────────────────────────────────────────────
+
+  async function loadDomain() {
+    const nameEl = document.getElementById("domain-name-display");
+    const listEl = document.getElementById("subdomain-list");
+    nameEl.textContent = "Loading...";
+    listEl.innerHTML = "";
+
+    try {
+      const res = await fetch(`/api/organization/${ORG_ID}/domain`);
+      if (!res.ok) {
+        const err = await res.json();
+        nameEl.textContent = "Not configured";
+        listEl.innerHTML = `<span style="color:var(--t3); font-size:13px;">${err.detail || "No domain rule found."}</span>`;
+        return;
+      }
+      const data = await res.json();
+      nameEl.textContent = data.domain;
+      renderSubdomains(data.subdomains);
+    } catch (e) {
+      nameEl.textContent = "Error loading domain info.";
+    }
+  }
+
+  function renderSubdomains(subdomains) {
+    const listEl = document.getElementById("subdomain-list");
+    if (!subdomains || subdomains.length === 0) {
+      listEl.innerHTML = `<div style="grid-column: 1 / -1; padding: 32px; text-align: center; background: var(--bg-hover); border: 2px dashed var(--border-soft); border-radius: 16px; color: var(--t3); font-weight: 600;">No subdomain rules yet. Add one below! 🚀</div>`;
+      return;
+    }
+    listEl.innerHTML = subdomains.map(sub => `
+      <div class="domain-glass-chip">
+        <span>${sub}</span>
+        <button
+          class="domain-glass-remove"
+          onclick="removeSubdomain('${sub}')"
+          title="Remove ${sub}"
+        >&times;</button>
+      </div>
+    `).join("");
+  }
+
+  function showDomainMsg(msg, isError) {
+    const wrap  = document.getElementById("domain-alert-wrap");
+    const errEl = document.getElementById("domain-error");
+    const okEl  = document.getElementById("domain-success");
+    
+    wrap.style.display = "flex";
+    errEl.style.display = "none";
+    okEl.style.display  = "none";
+    
+    if (isError) {
+      errEl.textContent = "Oops! " + msg;
+      errEl.style.display = "flex";
+    } else {
+      okEl.textContent = msg;
+      okEl.style.display = "flex";
+    }
+    
+    // Auto-hide after delay
+    setTimeout(() => {
+      errEl.style.display = "none";
+      okEl.style.display  = "none";
+      wrap.style.display = "none";
+    }, 4000);
+  }
+
+  async function addSubdomain() {
+    const input = document.getElementById("new-subdomain-input");
+    const sub   = input.value.trim().toLowerCase();
+    if (!sub) { showDomainMsg("Please enter a subdomain.", true); return; }
+
+    try {
+      const res = await fetch(`/api/organization/${ORG_ID}/domain/subdomains`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subdomain: sub }),
+      });
+      const data = await res.json();
+      if (!res.ok) { showDomainMsg(data.detail || "Failed to add subdomain.", true); return; }
+      input.value = "";
+      renderSubdomains(data.subdomains);
+      showDomainMsg(`Subdomain '${sub}' added successfully.`, false);
+    } catch (e) {
+      showDomainMsg("Network error. Please try again.", true);
+    }
+  }
+
+  async function removeSubdomain(sub) {
+    if (!confirm(`Remove subdomain '${sub}'? Users with this subdomain will no longer be able to send join requests.`)) return;
+
+    try {
+      const res = await fetch(`/api/organization/${ORG_ID}/domain/subdomains`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subdomain: sub }),
+      });
+      const data = await res.json();
+      if (!res.ok) { showDomainMsg(data.detail || "Failed to remove subdomain.", true); return; }
+      renderSubdomains(data.subdomains);
+      showDomainMsg(`Subdomain '${sub}' removed.`, false);
+    } catch (e) {
+      showDomainMsg("Network error. Please try again.", true);
+    }
+  }
+</script>
+{% endblock %}

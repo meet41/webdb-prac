@@ -1,0 +1,809 @@
+{% extends "base.html" %}
+{% block title %}Events{% endblock %}
+{% block page_name %}Events{% endblock %}
+{% block nav_events %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+
+  /* ── Page header ── */
+  .events-page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 40px;
+    gap: 20px;
+  }
+  .events-page-header > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+  .events-page-header h1 {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--t1);
+    letter-spacing: -0.03em;
+  }
+  .events-page-header p {
+    font-size: 14px;
+    color: var(--t3);
+    margin-top: 6px;
+  }
+  .header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+  /* ── Connection filter dropdown ── */
+  .conn-filter-wrap { position: relative; }
+  .conn-filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--glass-border);
+    background: var(--bg-card);
+    color: var(--t2);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: var(--font-ui);
+    white-space: nowrap;
+  }
+  .conn-filter-btn:hover { border-color: var(--t3); color: var(--t1); }
+  .conn-filter-btn.active {
+    border-color: var(--accent-cyan);
+    color: var(--accent-cyan);
+    background: rgba(0,229,255,0.06);
+  }
+  .conn-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    background: var(--bg-card);
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    padding: 6px;
+    min-width: 220px;
+    z-index: 300;
+    box-shadow: 0 10px 32px rgba(0,0,0,0.4);
+    display: none;
+  }
+  .conn-dropdown.open { display: block; }
+  .conn-opt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--t2);
+    cursor: pointer;
+    transition: background 0.12s;
+    user-select: none;
+  }
+  .conn-opt:hover { background: var(--bg-hover); color: var(--t1); }
+  .conn-opt.selected { color: var(--accent-cyan); }
+  .conn-check { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--accent-cyan); display: none; }
+  .conn-opt.selected .conn-check { display: block; }
+  .conn-divider { border: none; border-top: 1px solid var(--glass-border); margin: 5px 0; }
+  .conn-clear { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--t3); cursor: pointer; transition: background 0.12s; }
+  .conn-clear:hover { background: var(--bg-hover); color: var(--t2); }
+
+  /* ── Stats row ── */
+  .events-stats {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+  }
+  .stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    border-radius: 24px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--glass-border);
+    background: var(--bg-card);
+    color: var(--t2);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .stat-pill:hover { border-color: var(--t3); color: var(--t1); }
+  .stat-pill.active { border-color: currentColor; }
+  .stat-pill .sp-count { font-size: 14px; font-weight: 800; }
+  .sp-all       { color: var(--t2); }
+  .sp-delivered { color: #10b981; }
+  .sp-failed    { color: #f43f5e; }
+  .sp-queued    { color: #ffab00; }
+  .sp-filtered  { color: #f59e0b; }
+
+  /* ── Table panel ── */
+  .events-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+
+  .event-table { width: 100%; border-collapse: collapse; }
+  .event-table th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--t3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--glass-border);
+    background: rgba(0,0,0,0.15);
+    white-space: nowrap;
+  }
+  [data-theme="light"] .event-table th { background: rgba(0,0,0,0.02); }
+  .event-table td {
+    padding: 16px 24px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 14px;
+    color: var(--t2);
+    vertical-align: middle;
+  }
+  [data-theme="light"] .event-table td { border-bottom-color: rgba(0,0,0,0.04); }
+  .event-table tr:last-child td { border-bottom: none; }
+  .event-table tbody tr { cursor: pointer; transition: background 0.12s; }
+  .event-table tbody tr:hover td { background: var(--bg-hover); }
+  .event-table tbody tr.row-selected td { background: rgba(99,102,241,0.07); }
+
+  /* ── Status badges ── */
+  .ev-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .ev-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .ev-delivered      { background: rgba(16,185,129,0.12);  color: #10b981; }
+  .ev-failed         { background: rgba(244,63,94,0.12);   color: #f43f5e; }
+  .ev-queued         { background: rgba(255,171,0,0.12);   color: #ffab00; }
+  .ev-filtered       { background: rgba(245,158,11,0.12);  color: #f59e0b; }
+  .ev-no_connections { background: rgba(99,102,241,0.12);  color: #6366f1; }
+
+  /* ── Cells ── */
+  .event-id-cell {
+    font-family: var(--font-code);
+    font-size: 12px;
+    color: var(--t3);
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: block;
+  }
+  .time-cell { font-size: 13px; color: var(--t3); white-space: nowrap; font-family: var(--font-code); }
+  .source-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-family: var(--font-code);
+    padding: 4px 10px;
+    background: var(--bg-hover);
+    border-radius: 6px;
+    color: var(--t3);
+    border: 1px solid var(--glass-border);
+  }
+
+  /* ── Retry button ── */
+  .retry-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--glass-border);
+    background: var(--bg-hover);
+    color: var(--t2);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: var(--font-ui);
+  }
+  .retry-btn:hover { color: var(--accent-cyan); border-color: rgba(0,229,255,0.3); background: rgba(0,229,255,0.06); }
+
+  /* ── Empty / loading ── */
+  .events-empty { padding: 80px 24px; text-align: center; }
+  .events-empty-icon { width: 52px; height: 52px; color: var(--t3); margin: 0 auto 16px; opacity: 0.5; }
+  .events-empty h3 { font-size: 16px; font-weight: 700; color: var(--t1); margin-bottom: 8px; }
+  .events-empty p { font-size: 14px; color: var(--t3); }
+  .events-loading { padding: 80px 24px; text-align: center; color: var(--t3); font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spin-icon { animation: spin 1s linear infinite; }
+
+  /* ── Refresh btn ── */
+  .refresh-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--glass-border);
+    background: transparent;
+    color: var(--t2);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: var(--font-ui);
+  }
+  .refresh-btn:hover { background: var(--bg-hover); color: var(--t1); border-color: var(--t3); }
+
+  /* ── Pagination ── */
+  .pagination { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; margin-top: 8px; }
+  .page-info { font-size: 13px; color: var(--t3); }
+  .page-btns { display: flex; gap: 8px; }
+  .page-btn {
+    height: 36px; padding: 0 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    border: 1px solid var(--glass-border); background: var(--bg-card); color: var(--t2);
+    cursor: pointer; transition: all 0.15s; font-family: var(--font-ui);
+  }
+  .page-btn:hover:not(:disabled) { border-color: var(--t3); color: var(--t1); }
+  .page-btn:disabled { opacity: 0.3; cursor: default; }
+
+  /* ── Event detail slide-in panel ── */
+  .detail-overlay {
+    position: fixed; inset: 0; z-index: 400;
+    background: rgba(0,0,0,0.45);
+    backdrop-filter: blur(3px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .detail-overlay.open { opacity: 1; pointer-events: all; }
+
+  .detail-panel {
+    position: fixed;
+    top: 0; right: 0; bottom: 0;
+    width: min(560px, 100vw);
+    background: var(--bg-card);
+    border-left: 1px solid var(--glass-border);
+    z-index: 401;
+    display: flex;
+    flex-direction: column;
+    transform: translateX(100%);
+    transition: transform 0.25s cubic-bezier(0.4,0,0.2,1);
+    overflow: hidden;
+  }
+  .detail-panel.open { transform: translateX(0); }
+
+  .detail-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--glass-border);
+    flex-shrink: 0;
+  }
+  .detail-header h3 { font-size: 15px; font-weight: 700; color: var(--t1); }
+  .detail-close {
+    width: 32px; height: 32px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--glass-border); background: transparent;
+    color: var(--t3); cursor: pointer; transition: all 0.15s;
+  }
+  .detail-close:hover { background: var(--bg-hover); color: var(--t1); }
+
+  .detail-body { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+
+  .detail-section-title {
+    font-size: 11px; font-weight: 700; color: var(--t3);
+    text-transform: uppercase; letter-spacing: 0.08em;
+    margin-bottom: 12px;
+  }
+
+  .detail-meta-table { width: 100%; border-collapse: collapse; }
+  .detail-meta-table tr { border-bottom: 1px solid var(--glass-border); }
+  .detail-meta-table tr:last-child { border-bottom: none; }
+  .detail-meta-table td { padding: 10px 0; font-size: 13px; vertical-align: top; }
+  .detail-meta-table td:first-child { color: var(--t3); width: 120px; font-weight: 600; }
+  .detail-meta-table td:last-child { color: var(--t1); font-family: var(--font-code); font-size: 12px; word-break: break-all; }
+
+  .detail-payload-box {
+    background: var(--bg-base, #0d0d0d);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    padding: 14px;
+    font-family: var(--font-code);
+    font-size: 12px;
+    color: var(--t2);
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 300px;
+    overflow-y: auto;
+    line-height: 1.6;
+  }
+  [data-theme="light"] .detail-payload-box { background: #f8f8f8; }
+
+  .detail-loading { padding: 60px 0; text-align: center; color: var(--t3); font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+
+  .detail-retry-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    border: 1px solid var(--glass-border); background: var(--bg-hover);
+    color: var(--t2); cursor: pointer; transition: all 0.15s; font-family: var(--font-ui);
+    margin-top: 4px;
+  }
+  .detail-retry-btn:hover { color: var(--accent-cyan); border-color: rgba(0,229,255,0.3); background: rgba(0,229,255,0.06); }
+
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="animate-up">
+
+  <div class="events-page-header">
+    <div>
+      <h1>Events</h1>
+      <p>All webhook events for this project</p>
+    </div>
+    <div class="header-actions">
+      <!-- Connection filter -->
+      <div class="conn-filter-wrap" id="connFilterWrap">
+        <button class="conn-filter-btn" id="connFilterBtn" onclick="toggleConnDropdown()">
+          <i data-lucide="git-branch" style="width:14px;height:14px;"></i>
+          <span id="connFilterLabel">Connection</span>
+          <i data-lucide="chevron-down" style="width:13px;height:13px;opacity:0.55;" id="connChevron"></i>
+        </button>
+        <div class="conn-dropdown" id="connDropdown">
+          <div id="connOptList">
+            <div class="conn-opt" style="color:var(--t3);pointer-events:none;">Loading…</div>
+          </div>
+          <hr class="conn-divider">
+          <div class="conn-clear" onclick="setConnection(null)">
+            <i data-lucide="x" style="width:13px;height:13px;"></i> Clear filter
+          </div>
+        </div>
+      </div>
+      <!-- Refresh -->
+      <button class="refresh-btn" onclick="loadEvents(); loadCounts();">
+        <i data-lucide="refresh-cw" style="width:14px;height:14px;"></i> Refresh
+      </button>
+    </div>
+  </div>
+
+  <div class="events-stats" id="statsPills">
+    <button class="stat-pill sp-all active" id="pill-all" onclick="setStatus(null)">
+      <span class="sp-count" id="sc-all">0</span> All
+    </button>
+    <button class="stat-pill sp-delivered" id="pill-delivered" onclick="setStatus('delivered')">
+      <span class="ev-dot" style="background:#10b981;"></span>
+      <span class="sp-count" id="sc-delivered">0</span> Successful
+    </button>
+    <button class="stat-pill sp-failed" id="pill-failed" onclick="setStatus('failed')">
+      <span class="ev-dot" style="background:#f43f5e;"></span>
+      <span class="sp-count" id="sc-failed">0</span> Failed
+    </button>
+    <button class="stat-pill sp-queued" id="pill-queued" onclick="setStatus('queued')">
+      <span class="ev-dot" style="background:#ffab00;"></span>
+      <span class="sp-count" id="sc-queued">0</span> Pending
+    </button>
+    <button class="stat-pill sp-filtered" id="pill-filtered" onclick="setStatus('filtered')">
+      <span class="ev-dot" style="background:#f59e0b;"></span>
+      <span class="sp-count" id="sc-filtered">0</span> Filtered
+    </button>
+  </div>
+
+  <div class="events-panel">
+    <div id="eventsTableWrap"></div>
+  </div>
+
+  <div class="pagination">
+    <span class="page-info" id="pageInfo">—</span>
+    <div class="page-btns">
+      <button class="page-btn" id="prevBtn" onclick="changePage(-1)" disabled>← Prev</button>
+      <button class="page-btn" id="nextBtn" onclick="changePage(1)"  disabled>Next →</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Event detail slide-in ── -->
+<div class="detail-overlay" id="detailOverlay" onclick="closeDetail()"></div>
+<div class="detail-panel" id="detailPanel">
+  <div class="detail-header">
+    <h3>Event Detail</h3>
+    <button class="detail-close" onclick="closeDetail()">
+      <i data-lucide="x" style="width:15px;height:15px;"></i>
+    </button>
+  </div>
+  <div class="detail-body" id="detailBody">
+    <div class="detail-loading">
+      <i data-lucide="loader-2" class="spin-icon" style="width:24px;height:24px;color:var(--t3);"></i>
+      Loading…
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const PROJECT_ID = "{{ project_id }}";
+  let currentStatus     = null;
+  let currentConnection = null;   // { id, name }
+  let currentPage       = 1;
+  const PER_PAGE        = 20;
+  let totalEvents       = 0;
+
+  const STATUS_LABEL = {
+    delivered: "Successful",
+    failed:    "Failed",
+    queued:    "Pending",
+    filtered:  "Filtered",
+    no_connections: "No Connections",
+  };
+  const STATUS_CLS = {
+    delivered:      "ev-delivered",
+    failed:         "ev-failed",
+    queued:         "ev-queued",
+    filtered:       "ev-filtered",
+    no_connections: "ev-no_connections",
+  };
+
+  /* ── Source name map ── */
+  let sourceNameMap = {};
+  async function loadSources() {
+    try {
+      const res  = await fetch(`/api/projects/${PROJECT_ID}/sources?per_page=500`);
+      const data = await res.json();
+      (data.items || []).forEach(s => { sourceNameMap[s.id] = s.source_name; });
+    } catch(e) { console.warn("Could not load sources", e); }
+  }
+  function sourceName(id) { return sourceNameMap[id] || `src_${id}`; }
+
+  /* ── Connection list for filter dropdown ── */
+  let connectionList = [];
+  async function loadConnections() {
+    try {
+      const res  = await fetch(`/api/projects/${PROJECT_ID}/connections?per_page=500`);
+      const data = await res.json();
+      connectionList = data.items || [];
+      const list = document.getElementById("connOptList");
+      if (!connectionList.length) {
+        list.innerHTML = `<div class="conn-opt" style="color:var(--t3);pointer-events:none;">No connections</div>`;
+        return;
+      }
+      list.innerHTML = connectionList.map(c => `
+        <div class="conn-opt" id="conn-opt-${c.id}" onclick="setConnection(${c.id}, '${escAttr(c.connection_name)}')">
+          <i data-lucide="git-branch" style="width:13px;height:13px;flex-shrink:0;"></i>
+          ${escHtml(c.connection_name)}
+          <span class="conn-check">✓</span>
+        </div>`).join("");
+      if (window.lucide) lucide.createIcons();
+    } catch(e) { console.warn("Could not load connections", e); }
+  }
+
+  function setConnection(id, name) {
+    currentConnection = id ? { id, name } : null;
+    currentPage = 1;
+
+    /* update button label */
+    const lbl = document.getElementById("connFilterLabel");
+    const btn = document.getElementById("connFilterBtn");
+    lbl.textContent = id ? name : "Connection";
+    btn.classList.toggle("active", !!id);
+
+    /* update check marks */
+    document.querySelectorAll(".conn-opt").forEach(el => el.classList.remove("selected"));
+    if (id) {
+      const opt = document.getElementById("conn-opt-" + id);
+      if (opt) opt.classList.add("selected");
+    }
+
+    closeConnDropdown();
+    loadEvents();
+    loadCounts(id);
+  }
+
+  function toggleConnDropdown() {
+    const dd   = document.getElementById("connDropdown");
+    const chev = document.getElementById("connChevron");
+    const open = dd.classList.toggle("open");
+    chev.style.transform = open ? "rotate(180deg)" : "rotate(0deg)";
+  }
+  function closeConnDropdown() {
+    document.getElementById("connDropdown").classList.remove("open");
+    document.getElementById("connChevron").style.transform = "rotate(0deg)";
+  }
+
+  /* ── Date formatter ── */
+  function fmtDate(iso) {
+    if (!iso) return "—";
+    return new Date(iso).toLocaleString(undefined, {
+      month: "short", day: "numeric",
+      hour: "2-digit", minute: "2-digit", second: "2-digit",
+    });
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+  function escAttr(s) { return String(s).replace(/'/g,"\\'"); }
+
+  /* ── Status filter ── */
+  function setStatus(status) {
+    currentStatus = status;
+    currentPage   = 1;
+    document.querySelectorAll(".stat-pill").forEach(p => p.classList.remove("active"));
+    const pill = document.getElementById("pill-" + (status || "all"));
+    if (pill) pill.classList.add("active");
+    loadEvents();
+  }
+
+  /* ── Load counts ── */
+  async function loadCounts(connectionId = null) {
+    try {
+      const params = new URLSearchParams();
+      const connId = connectionId || (currentConnection ? currentConnection.id : null);
+      if (connId) params.set("connection_id", connId);
+      
+      const res  = await fetch(`/api/projects/${PROJECT_ID}/sources/events/counts?${params}`);
+      const data = await res.json();
+      const total = (data.delivered||0)+(data.failed||0)+(data.queued||0)+(data.filtered||0)+(data.no_connections||0);
+      document.getElementById("sc-all").textContent       = total;
+      document.getElementById("sc-delivered").textContent = data.delivered || 0;
+      document.getElementById("sc-failed").textContent    = data.failed    || 0;
+      document.getElementById("sc-queued").textContent    = data.queued    || 0;
+      document.getElementById("sc-filtered").textContent  = data.filtered  || 0;
+    } catch(e) { console.error("counts error", e); }
+  }
+
+  /* ── Load events table ── */
+  async function loadEvents() {
+    const wrap = document.getElementById("eventsTableWrap");
+    wrap.innerHTML = `
+      <div class="events-loading">
+        <i data-lucide="loader-2" class="spin-icon" style="width:28px;height:28px;color:var(--t3);"></i>
+        Loading events…
+      </div>`;
+    if (window.lucide) lucide.createIcons();
+
+    try {
+      const params = new URLSearchParams({ page: currentPage, per_page: PER_PAGE });
+      if (currentStatus)             params.set("status",        currentStatus);
+      if (currentConnection)         params.set("connection_id", currentConnection.id);
+
+      const res  = await fetch(`/api/projects/${PROJECT_ID}/sources/events/data?${params}`);
+      if (!res.ok) throw new Error("Server error " + res.status);
+      const data = await res.json();
+      totalEvents = data.total || 0;
+      updatePagination();
+
+      if (!data.items || !data.items.length) {
+        wrap.innerHTML = `
+          <div class="events-empty">
+            <div class="events-empty-icon"><i data-lucide="inbox" style="width:52px;height:52px;"></i></div>
+            <h3>No events found</h3>
+            <p>${currentStatus ? `No <strong>${STATUS_LABEL[currentStatus]}</strong> events for this project.` : "No webhook events received yet."}</p>
+          </div>`;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      const rows = data.items.map(ev => {
+        const cls      = STATUS_CLS[ev.status] || "ev-queued";
+        const label    = STATUS_LABEL[ev.status] || ev.status;
+        const canRetry = ev.status === "failed" || ev.status === "no_connections";
+        const httpCode = ev.response_status
+          ? `<span style="font-family:var(--font-code);font-size:12px;font-weight:700;color:${ev.response_status < 300 ? '#10b981' : ev.response_status < 500 ? '#f59e0b' : '#f43f5e'};">${ev.response_status}</span>`
+          : `<span style="font-size:12px;color:var(--t3);">—</span>`;
+        return `
+          <tr onclick="openDetail('${ev.event_id}', ${ev.source_id})" id="evrow-${ev.event_id}">
+            <td><span class="event-id-cell" title="${escHtml(ev.event_id)}">${escHtml(ev.event_id)}</span></td>
+            <td><span class="ev-badge ${cls}"><span class="ev-dot"></span>${label}</span></td>
+            <td><span class="source-badge"><i data-lucide="radio" style="width:12px;height:12px;"></i>${escHtml(sourceName(ev.source_id))}</span></td>
+            <td>${httpCode}</td>
+            <td class="time-cell">${fmtDate(ev.received_at)}</td>
+            <td onclick="event.stopPropagation()">
+              ${canRetry
+                ? `<button class="retry-btn" onclick="retryEvent('${ev.event_id}', ${ev.source_id})">
+                     <i data-lucide="rotate-ccw" style="width:12px;height:12px;"></i> Retry
+                   </button>`
+                : `<span style="font-size:12px;color:var(--t3);">—</span>`}
+            </td>
+          </tr>`;
+      }).join("");
+
+      wrap.innerHTML = `
+        <table class="event-table">
+          <thead>
+            <tr>
+              <th>Event ID</th>
+              <th>Status</th>
+              <th>Source</th>
+              <th>HTTP Code</th>
+              <th>Received At</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+      if (window.lucide) lucide.createIcons();
+
+    } catch(e) {
+      wrap.innerHTML = `
+        <div class="events-empty">
+          <div class="events-empty-icon"><i data-lucide="alert-triangle" style="width:52px;height:52px;color:var(--st-bad);opacity:0.7;"></i></div>
+          <h3>Failed to load</h3>
+          <p>Could not fetch events. Please refresh.</p>
+        </div>`;
+      if (window.lucide) lucide.createIcons();
+    }
+  }
+
+  /* ── Event detail panel ── */
+  let currentDetailEventId = null;
+
+  async function openDetail(eventId, sourceId) {
+    currentDetailEventId = eventId;
+
+    /* highlight row */
+    document.querySelectorAll(".event-table tbody tr").forEach(r => r.classList.remove("row-selected"));
+    const row = document.getElementById("evrow-" + eventId);
+    if (row) row.classList.add("row-selected");
+
+    /* open panel */
+    document.getElementById("detailOverlay").classList.add("open");
+    document.getElementById("detailPanel").classList.add("open");
+    document.getElementById("detailBody").innerHTML = `
+      <div class="detail-loading">
+        <i data-lucide="loader-2" class="spin-icon" style="width:24px;height:24px;color:var(--t3);"></i>
+        Loading event…
+      </div>`;
+    if (window.lucide) lucide.createIcons();
+
+    try {
+      const res = await fetch(`/api/projects/${PROJECT_ID}/sources/events/${eventId}`);
+      if (!res.ok) throw new Error("Not found");
+      const ev = await res.json();
+      renderDetail(ev, sourceId);
+    } catch(e) {
+      document.getElementById("detailBody").innerHTML = `
+        <div class="detail-loading" style="color:var(--st-bad);">
+          <i data-lucide="alert-triangle" style="width:24px;height:24px;"></i>
+          Failed to load event detail.
+        </div>`;
+      if (window.lucide) lucide.createIcons();
+    }
+  }
+
+  function renderDetail(ev, sourceId) {
+    const cls   = STATUS_CLS[ev.status] || "ev-queued";
+    const label = STATUS_LABEL[ev.status] || ev.status;
+    const canRetry = ev.status === "failed" || ev.status === "no_connections";
+
+    /* payload pretty-print */
+    let payloadHtml;
+    try {
+      payloadHtml = escHtml(JSON.stringify(
+        typeof ev.payload === "string" ? JSON.parse(ev.payload) : ev.payload,
+        null, 2
+      ));
+    } catch {
+      payloadHtml = escHtml(String(ev.payload || "—"));
+    }
+
+    /* headers */
+    let headersHtml;
+    try {
+      headersHtml = escHtml(JSON.stringify(ev.headers || {}, null, 2));
+    } catch {
+      headersHtml = escHtml(String(ev.headers || "—"));
+    }
+
+    document.getElementById("detailBody").innerHTML = `
+      <div>
+        <div class="detail-section-title">Overview</div>
+        <table class="detail-meta-table">
+          <tr><td>Status</td><td><span class="ev-badge ${cls}" style="font-size:11px;"><span class="ev-dot"></span>${label}</span></td></tr>
+          <tr><td>HTTP Code</td><td>${ev.response_status
+            ? `<span style="font-weight:700;color:${ev.response_status < 300 ? '#10b981' : ev.response_status < 500 ? '#f59e0b' : '#f43f5e'};">${ev.response_status}</span>`
+            : '—'}</td></tr>
+          <tr><td>Event ID</td><td>${escHtml(ev.event_id || "—")}</td></tr>
+          <tr><td>Source</td><td>${escHtml(sourceName(ev.source_id))}</td></tr>
+          <tr><td>Received At</td><td>${fmtDate(ev.received_at)}</td></tr>
+          <tr><td>Updated At</td><td>${fmtDate(ev.updated_at)}</td></tr>
+          ${ev.provider_event_id ? `<tr><td>Provider ID</td><td>${escHtml(ev.provider_event_id)}</td></tr>` : ""}
+        </table>
+      </div>
+
+      <div>
+        <div class="detail-section-title">Payload</div>
+        <div class="detail-payload-box">${payloadHtml}</div>
+      </div>
+
+      <div>
+        <div class="detail-section-title">Headers</div>
+        <div class="detail-payload-box">${headersHtml}</div>
+      </div>
+
+      ${canRetry ? `
+      <div>
+        <div class="detail-section-title">Actions</div>
+        <button class="detail-retry-btn" onclick="retryEvent('${ev.event_id}', ${sourceId || ev.source_id})">
+          <i data-lucide="rotate-ccw" style="width:13px;height:13px;"></i> Retry this event
+        </button>
+      </div>` : ""}
+    `;
+    if (window.lucide) lucide.createIcons();
+  }
+
+  function closeDetail() {
+    document.getElementById("detailOverlay").classList.remove("open");
+    document.getElementById("detailPanel").classList.remove("open");
+    document.querySelectorAll(".event-table tbody tr").forEach(r => r.classList.remove("row-selected"));
+    currentDetailEventId = null;
+  }
+
+  /* close on Escape */
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeDetail(); });
+
+  /* ── Pagination ── */
+  function updatePagination() {
+    const totalPages = Math.max(1, Math.ceil(totalEvents / PER_PAGE));
+    const from = totalEvents === 0 ? 0 : (currentPage - 1) * PER_PAGE + 1;
+    const to   = Math.min(currentPage * PER_PAGE, totalEvents);
+    document.getElementById("pageInfo").textContent =
+      totalEvents === 0 ? "No events" : `${from}–${to} of ${totalEvents} events`;
+    document.getElementById("prevBtn").disabled = currentPage <= 1;
+    document.getElementById("nextBtn").disabled = currentPage >= totalPages;
+  }
+
+  function changePage(dir) {
+    currentPage += dir;
+    loadEvents();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /* ── Retry ── */
+  async function retryEvent(eventId, sourceId) {
+    try {
+      const res = await fetch(
+        `/api/projects/${PROJECT_ID}/sources/${sourceId}/events/${eventId}/retry`,
+        { method: "POST" }
+      );
+      if (!res.ok) { showToast("Retry failed", "error"); return; }
+      showToast("Event queued for retry");
+      loadEvents();
+      loadCounts();
+    } catch { showToast("Request failed", "error"); }
+  }
+
+  /* ── Close connection dropdown on outside click ── */
+  document.addEventListener("click", e => {
+    const wrap = document.getElementById("connFilterWrap");
+    if (wrap && !wrap.contains(e.target)) closeConnDropdown();
+  });
+
+  /* ── Init ── */
+  document.addEventListener("DOMContentLoaded", async () => {
+    await Promise.all([loadSources(), loadConnections()]);
+    const urlStatus = new URLSearchParams(window.location.search).get("status");
+    if (urlStatus) setStatus(urlStatus);
+    else loadEvents();
+    loadCounts();
+  });
+</script>
+{% endblock %}

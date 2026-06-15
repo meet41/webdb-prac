@@ -1,0 +1,729 @@
+{% extends "base.html" %} {% block title %}Projects Directory{% endblock %} {% block
+nav_projects %}active{% endblock %} {% block page_name %}Projects{% endblock %} {% block extra_css %}
+<style>
+  .dash {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    max-width: 1100px;
+  }
+  
+  /* Section */
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .section-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--t1);
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .count-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--t3);
+    background: var(--bg-hover);
+    border: 1px solid var(--border-hard);
+    border-radius: 20px;
+    padding: 2px 9px;
+  }
+
+  /* Create form */
+  .create-form {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .create-input-wrap {
+    flex: 1;
+    position: relative;
+  }
+  .create-input-wrap svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 14px;
+    height: 14px;
+    color: var(--t3);
+    pointer-events: none;
+  }
+  .create-input {
+    width: 100%;
+    height: 42px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 10px;
+    padding: 0 14px 0 36px;
+    color: var(--t1);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    outline: none;
+    transition:
+      border 0.15s,
+      box-shadow 0.15s;
+    box-sizing: border-box;
+  }
+  .create-input:focus {
+    border-color: var(--accent-main);
+    box-shadow: 0 0 0 3px var(--accent-glow, rgba(99, 102, 241, 0.15));
+  }
+  .create-input::placeholder {
+    color: var(--t3);
+  }
+
+  /* Project cards */
+  .projects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 14px;
+  }
+  .proj-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 16px;
+    padding: 20px;
+    cursor: pointer;
+    transition:
+      border-color 0.15s,
+      transform 0.15s,
+      box-shadow 0.15s;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    position: relative;
+    overflow: visible;
+  }
+  .proj-card:hover {
+    border-color: var(--accent-main);
+    transform: translateY(-3px);
+    box-shadow:
+      0 12px 32px rgba(0, 0, 0, 0.18),
+      0 0 0 1px var(--accent-main);
+  }
+  .pc-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .pc-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--accent-subtle);
+    border: 1px solid var(--border-glow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent-main);
+  }
+  .pc-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+  .pc-status {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--st-ok, #22c55e);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .pc-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--st-ok, #22c55e);
+    box-shadow: 0 0 6px var(--st-ok, #22c55e);
+  }
+  .pc-name {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--t1);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pc-date {
+    font-size: 11px;
+    color: var(--t3);
+    margin-top: 4px;
+  }
+  .pc-arrow {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent-main);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .proj-card:hover .pc-arrow {
+    opacity: 1;
+  }
+  .pc-arrow svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* ── Card context menu ── */
+  .pc-menu-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--t3);
+    opacity: 0;
+    transition:
+      opacity 0.15s,
+      background 0.15s;
+    z-index: 2;
+  }
+  .pc-menu-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+  .proj-card:hover .pc-menu-btn {
+    opacity: 1;
+  }
+  .pc-menu-btn:hover {
+    background: var(--bg-hover);
+    color: var(--t1);
+  }
+
+  .pc-dropdown {
+    position: absolute;
+    top: 38px;
+    right: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 10px;
+    padding: 4px;
+    min-width: 160px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    z-index: 100;
+    display: none;
+  }
+  .pc-dropdown.open {
+    display: block;
+  }
+  .pc-dd-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--t2);
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    width: 100%;
+    text-align: left;
+    transition:
+      background 0.1s,
+      color 0.1s;
+  }
+  .pc-dd-item svg {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+    opacity: 0.7;
+  }
+  .pc-dd-item:hover {
+    background: var(--bg-hover);
+    color: var(--t1);
+  }
+  .pc-dd-item.danger:hover {
+    background: rgba(239, 68, 68, 0.08);
+    color: #ef4444;
+  }
+  .pc-dd-divider {
+    height: 1px;
+    background: var(--border-soft);
+    margin: 3px 0;
+  }
+
+  /* Rename / delete modal overlay */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+  .modal-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    border-radius: 16px;
+    padding: 28px;
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    transform: translateY(10px);
+    transition: transform 0.2s;
+  }
+  .modal-overlay.open .modal-box {
+    transform: translateY(0);
+  }
+  .modal-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--t1);
+  }
+  .modal-sub {
+    font-size: 13px;
+    color: var(--t3);
+    margin-top: 2px;
+  }
+  .modal-input {
+    height: 40px;
+    background: var(--bg-base);
+    border: 1px solid var(--border-hard);
+    border-radius: 8px;
+    padding: 0 12px;
+    color: var(--t1);
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    width: 100%;
+    box-sizing: border-box;
+    transition:
+      border 0.15s,
+      box-shadow 0.15s;
+  }
+  .modal-input:focus {
+    border-color: var(--accent-main);
+    box-shadow: 0 0 0 3px var(--accent-glow, rgba(99, 102, 241, 0.15));
+  }
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+  .modal-btn {
+    height: 36px;
+    padding: 0 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid var(--border-hard);
+    transition: all 0.15s;
+  }
+  .modal-btn.cancel {
+    background: var(--bg-hover);
+    color: var(--t2);
+  }
+  .modal-btn.cancel:hover {
+    color: var(--t1);
+  }
+  .modal-btn.confirm {
+    background: var(--accent-main);
+    color: #fff;
+    border-color: var(--accent-main);
+  }
+  .modal-btn.confirm:hover {
+    opacity: 0.88;
+  }
+  .modal-btn.danger {
+    background: #ef4444;
+    color: #fff;
+    border-color: #ef4444;
+  }
+  .modal-btn.danger:hover {
+    opacity: 0.88;
+  }
+
+  .empty-proj {
+    grid-column: 1/-1;
+    padding: 56px 24px;
+    text-align: center;
+    background: var(--bg-card);
+    border: 1px dashed var(--border-hard);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    color: var(--t3);
+  }
+  .empty-proj svg {
+    width: 36px;
+    height: 36px;
+    opacity: 0.35;
+  }
+  .empty-proj strong {
+    color: var(--t2);
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .empty-proj span {
+    font-size: 13px;
+  }
+
+  .pagination {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .page-btn {
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--bg-card);
+    border: 1px solid var(--border-hard);
+    color: var(--t2);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    transition:
+      border-color 0.15s,
+      color 0.15s;
+  }
+  .page-btn:hover {
+    border-color: var(--accent-main);
+    color: var(--t1);
+  }
+</style>
+{% endblock %} {% block content %}
+<div class="dash">
+  <!-- Projects -->
+  <div>
+    <div class="section-head">
+      <div class="section-title">
+        Project Directory <span class="count-badge">{{ projects|length }}</span>
+      </div>
+    </div>
+
+    {% if role == 'OWNER' %}
+    <form
+      action="/api/organization/{{ organization_id }}/new_project"
+      method="post"
+      class="create-form"
+      onsubmit="document.getElementById('cpBtn').disabled = true"
+    >
+      <div class="create-input-wrap">
+        <i data-lucide="folder-plus"></i>
+        <input
+          type="text"
+          name="project_name"
+          class="create-input"
+          placeholder="New project name…"
+          required
+          minlength="3"
+        />
+      </div>
+      <button type="submit" class="btn btn-primary" id="cpBtn">
+        <i data-lucide="plus"></i> Create
+      </button>
+    </form>
+    {% endif %}
+
+    <div class="projects-grid">
+      {% if projects %} {% for p in projects %}
+      <div
+        class="proj-card"
+        id="card-{{ p.id }}"
+        onclick="cardClick(event,{{ p.id }},'{{ p.project_name }}')"
+      >
+        <div class="pc-top">
+          <div class="pc-icon"><i data-lucide="folder"></i></div>
+          <div class="pc-status">
+            <div class="pc-dot"></div>
+            Active
+          </div>
+        </div>
+        
+        {% if role == 'OWNER' %}
+        <!-- ⋮ menu button -->
+        <button
+          class="pc-menu-btn"
+          onclick="toggleMenu(event,{{ p.id }})"
+          title="More options"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="5" r="1" />
+            <circle cx="12" cy="12" r="1" />
+            <circle cx="12" cy="19" r="1" />
+          </svg>
+        </button>
+        <!-- dropdown -->
+        <div
+          class="pc-dropdown"
+          id="menu-{{ p.id }}"
+          onclick="event.stopPropagation()"
+        >
+          <button
+            class="pc-dd-item"
+            onclick="openProject({{ p.id }},'{{ p.project_name }}')"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
+            Open project
+          </button>
+          <div class="pc-dd-divider"></div>
+          <button
+            class="pc-dd-item"
+            onclick="openRename({{ p.id }},'{{ p.project_name }}')"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"
+              />
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4Z" />
+            </svg>
+            Rename
+          </button>
+          <button
+            class="pc-dd-item danger"
+            onclick="openDelete({{ p.id }},'{{ p.project_name }}')"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14H6L5 6" />
+              <path d="M10 11v6" />
+              <path d="M14 11v6" />
+              <path d="M9 6V4h6v2" />
+            </svg>
+            Delete
+          </button>
+        </div>
+        {% endif %}
+
+        <div class="pc-name">{{ p.project_name }}</div>
+        <div class="pc-date">
+          Created {{ p.created_at.strftime('%d %b %Y') if p.created_at else
+          'N/A' }}
+        </div>
+        <div class="pc-arrow">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M5 12h14" />
+            <path d="m12 5 7 7-7 7" />
+          </svg>
+          Open project
+        </div>
+      </div>
+      {% endfor %} {% else %}
+      <div class="empty-proj">
+        <i data-lucide="folder-open"></i>
+        <strong>No projects yet</strong>
+        {% if role == 'OWNER' %}
+        <span>Use the form above to create your first project.</span>
+        {% else %}
+        <span>Ask your organization owner to give you project access.</span>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="pagination">
+      {% if page > 1 %}<a href="?page={{ page-1 }}" class="page-btn">← Prev</a>{% endif %}
+      {% if has_next %}<a href="?page={{ page+1 }}" class="page-btn">Next →</a>{% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Modals for Owner -->
+{% if role == 'OWNER' %}
+<!-- ── Rename modal ── -->
+<div class="modal-overlay" id="renameModal">
+  <div class="modal-box">
+    <div>
+      <div class="modal-title">Rename project</div>
+      <div class="modal-sub">Enter a new name for this project.</div>
+    </div>
+    <input
+      class="modal-input"
+      id="renameInput"
+      type="text"
+      placeholder="Project name…"
+    />
+    <div class="modal-actions">
+      <button class="modal-btn cancel" onclick="closeRename()">Cancel</button>
+      <button class="modal-btn confirm" onclick="doRename()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Delete modal ── -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal-box">
+    <div>
+      <div class="modal-title">Delete project</div>
+      <div class="modal-sub" id="deleteModalSub">
+        This will permanently delete the project and all its data.
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn cancel" onclick="closeDelete()">Cancel</button>
+      <button class="modal-btn danger" onclick="doDelete()">
+        Delete forever
+      </button>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<script>
+  const ORG_ID_DASH = "{{ organization_id }}";
+  let _activePid = null,
+    _activePname = null;
+
+  function cardClick(e, id, name) {
+    if (e.target.closest(".pc-menu-btn") || e.target.closest(".pc-dropdown"))
+      return;
+    openProject(id, name);
+  }
+
+  function openProject(id, name) {
+    localStorage.setItem("projectId", id);
+    localStorage.setItem("projectName", name);
+    window.location.href = `/projects/${id}/connections`;
+  }
+
+  /* ── Dropdown toggle ── */
+  function toggleMenu(e, id) {
+    e.stopPropagation();
+    document.querySelectorAll(".pc-dropdown").forEach((d) => {
+      if (d.id !== "menu-" + id) d.classList.remove("open");
+    });
+    document.getElementById("menu-" + id).classList.toggle("open");
+  }
+  document.addEventListener("click", () => {
+    document
+      .querySelectorAll(".pc-dropdown")
+      .forEach((d) => d.classList.remove("open"));
+  });
+
+  {% if role == 'OWNER' %}
+  function openRename(id, name) {
+    _activePid = id;
+    _activePname = name;
+    document.getElementById("renameInput").value = name;
+    document.getElementById("renameModal").classList.add("open");
+    setTimeout(() => document.getElementById("renameInput").focus(), 100);
+  }
+  function closeRename() {
+    document.getElementById("renameModal").classList.remove("open");
+  }
+  async function doRename() {
+    const newName = document.getElementById("renameInput").value.trim();
+    if (!newName || newName === _activePname) {
+      closeRename();
+      return;
+    }
+    const fd = new FormData();
+    fd.append("project_id", _activePid);
+    fd.append("project_name", newName);
+    const r = await fetch(
+      `/api/organization/${ORG_ID_DASH}/project/update_name`,
+      { method: "POST", body: fd },
+    );
+    if (r.ok || r.redirected) {
+      closeRename();
+      window.location.reload();
+    }
+  }
+  function openDelete(id, name) {
+    _activePid = id;
+    _activePname = name;
+    document.getElementById("deleteModalSub").textContent =
+      `This will permanently delete "${name}" and all its data.`;
+    document.getElementById("deleteModal").classList.add("open");
+  }
+  function closeDelete() {
+    document.getElementById("deleteModal").classList.remove("open");
+  }
+  async function doDelete() {
+    const fd = new FormData();
+    fd.append("project_id", _activePid);
+    const r = await fetch(`/api/organization/${ORG_ID_DASH}/delete_project`, {
+      method: "POST",
+      body: fd,
+    });
+    if (r.ok || r.redirected) {
+      closeDelete();
+      window.location.reload();
+    }
+  }
+  {% endif %}
+</script>
+{% endblock %}

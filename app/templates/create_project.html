@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Create Project{% endblock %}
+{% block nav_dashboard %}{% endblock %}
+{% block nav_projects %}active{% endblock %}
+{% block page_name %}Create Project{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Create Project</h1>
+    <p class="page-subtitle">Setup a new project within your organization.</p>
+  </div>
+</div>
+
+<div class="panel" style="max-width: 600px;">
+  <div class="panel-header">
+    <div class="panel-title">Project Details</div>
+  </div>
+  <div style="padding: 24px;">
+    <form method="POST">
+      <div class="form-group">
+        <label class="form-label">Project Name</label>
+        <input type="text" name="project_name" class="form-input" placeholder="e.g. Production Billing App" required>
+      </div>
+      
+      <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">
+        <i data-lucide="folder-plus"></i> Create Project
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

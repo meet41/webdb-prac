@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deleted Organization — SimpHook</title>
+
+  <link rel="stylesheet" href="{{ url_for('static', path='css/fonts.css') }}" />
+  <script src="{{ url_for('static', path='js/lucide.min.js') }}" defer></script>
+
+  <style>
+    /* ═══════════════════════════════════════════════
+       NEXUS DESIGN SYSTEM V2 — Standalone Core
+    ═══════════════════════════════════════════════ */
+    :root {
+      --bg-app:        #050508;
+      --bg-canvas:     #0D0D12;
+      --bg-card:       #14141B;
+      --bg-hover:      #1E1E26;
+
+      --border-soft:   rgba(255,255,255,0.04);
+      --border-hard:   rgba(255,255,255,0.08);
+      --border-glow:   rgba(208,255,20,0.15);
+      --border-warn:   rgba(244,63,94,0.25);
+
+      --t1: #FFFFFF;
+      --t2: #A1A1AA;
+      --t3: #71717A;
+
+      --accent-main:   #D0FF14;
+      --accent-glow:   rgba(208,255,20,0.25);
+      --accent-subtle: rgba(208,255,20,0.07);
+      --accent-text:   #000000;
+
+      --accent-sec:    #9D4EDD;
+      --sec-glow:      rgba(157,78,221,0.25);
+
+      --st-ok:         #10B981;
+      --st-ok-bg:      rgba(16,185,129,0.1);
+      --st-bad:        #F43F5E;
+      --st-bad-bg:     rgba(244,63,94,0.1);
+      --st-warn:       #F59E0B;
+      --st-warn-bg:    rgba(245,158,11,0.1);
+
+      --shadow-canvas: 0 0 60px rgba(0,0,0,0.8), -20px 0 40px rgba(0,0,0,0.4);
+      --shadow-card:   0 8px 24px rgba(0,0,0,0.25);
+      --shadow-glow:   0 0 40px rgba(208,255,20,0.12);
+
+      --trans-spring:  500ms cubic-bezier(0.16,1,0.3,1);
+      --trans-fast:    200ms cubic-bezier(0.4,0,0.2,1);
+
+      --font-ui:   'Manrope', sans-serif;
+      --font-code: 'IBM Plex Mono', monospace;
+    }
+
+    [data-theme="light"] {
+      --bg-app:        #F1F5F9;
+      --bg-canvas:     #FFFFFF;
+      --bg-card:       #F8FAFC;
+      --bg-hover:      #E2E8F0;
+      --border-soft:   rgba(15,23,42,0.06);
+      --border-hard:   rgba(15,23,42,0.12);
+      --border-glow:   rgba(79,70,229,0.15);
+      --border-warn:   rgba(244,63,94,0.2);
+      --t1: #0F172A;
+      --t2: #475569;
+      --t3: #94A3B8;
+      --accent-main:   #4F46E5;
+      --accent-glow:   rgba(79,70,229,0.2);
+      --accent-subtle: rgba(79,70,229,0.06);
+      --accent-text:   #FFFFFF;
+      --accent-sec:    #06B6D4;
+      --sec-glow:      rgba(6,182,212,0.2);
+      --shadow-canvas: -10px 0 40px rgba(15,23,42,0.04);
+      --shadow-card:   0 4px 12px rgba(15,23,42,0.06);
+      --shadow-glow:   0 0 40px rgba(79,70,229,0.08);
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    html { font-size: 14px; }
+
+    body {
+      font-family: var(--font-ui);
+      background: var(--bg-app);
+      color: var(--t2);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-font-smoothing: antialiased;
+      background-image:
+        radial-gradient(circle at 5% 50%, rgba(244,63,94,0.08) 0%, transparent 40%),
+        radial-gradient(circle at 95% 10%, var(--sec-glow) 0%, transparent 30%);
+      background-attachment: fixed;
+      padding: 24px;
+    }
+
+    a { text-decoration: none; color: inherit; }
+    button { background: none; border: none; cursor: pointer; font-family: inherit; color: inherit; outline: none; }
+
+    /* ── Brand top-left ── */
+    .brand-container {
+      position: absolute; top: 24px; left: 24px;
+      display: flex; align-items: center; gap: 12px; z-index: 100;
+    }
+    .brand-logo {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent-main), var(--accent-sec));
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; box-shadow: 0 4px 24px var(--accent-glow);
+    }
+    [data-theme="dark"] .brand-logo { color: #000; }
+    .brand-logo svg { width: 22px; height: 22px; stroke-width: 2.5; }
+    .brand-text { font-size: 22px; font-weight: 800; color: var(--t1); letter-spacing: -0.05em; }
+
+    /* ── Controls top-right ── */
+    .theme-toggle-container {
+      position: absolute; top: 24px; right: 24px; z-index: 100;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .icon-btn {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--t2); border: 1px solid var(--border-soft); background: var(--bg-card);
+      transition: var(--trans-fast);
+    }
+    .icon-btn:hover { background: var(--bg-hover); color: var(--t1); border-color: var(--border-hard); transform: translateY(-2px); }
+    .icon-btn svg { width: 20px; height: 20px; }
+
+    .btn-logout-ctrl {
+      height: 44px; padding: 0 16px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      font-size: 13px; font-weight: 600;
+      color: var(--st-bad);
+      border: 1px solid rgba(244,63,94,0.15);
+      background: var(--st-bad-bg);
+      transition: var(--trans-fast);
+    }
+    .btn-logout-ctrl:hover { filter: brightness(1.1); transform: translateY(-2px); box-shadow: var(--shadow-card); }
+    .btn-logout-ctrl svg { width: 16px; height: 16px; }
+
+    /* ── Main wrapper ── */
+    .deleted-org-wrapper {
+      width: 100%; max-width: 520px;
+      display: flex; flex-direction: column;
+      animation: formReveal 600ms var(--trans-spring) both;
+    }
+
+    @keyframes formReveal {
+      from { opacity: 0; transform: translateY(24px) scale(0.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* ── Heading layout ── */
+    .heading-layout-wrapper {
+      display: flex; align-items: center; gap: 20px; margin-bottom: 12px;
+    }
+
+    .org-icon-badge {
+      width: 64px; height: 64px; border-radius: 18px;
+      background: linear-gradient(135deg, rgba(244,63,94,0.1) 0%, rgba(245,158,11,0.08) 100%);
+      border: 1px solid var(--border-warn);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      box-shadow: 0 0 32px rgba(244,63,94,0.15), var(--shadow-card);
+      animation: warnPulse 3s ease-in-out infinite;
+    }
+
+    @keyframes warnPulse {
+      0%, 100% { box-shadow: 0 0 32px rgba(244,63,94,0.15), var(--shadow-card); }
+      50%       { box-shadow: 0 0 48px rgba(244,63,94,0.25), 0 0 8px var(--border-warn), var(--shadow-card); }
+    }
+
+    .org-icon-badge svg { width: 28px; height: 28px; color: var(--st-bad); }
+
+    .org-heading {
+      font-size: 30px; font-weight: 800;
+      color: var(--t1); letter-spacing: -0.04em; line-height: 1.1;
+    }
+    .org-heading span {
+      background: linear-gradient(90deg, var(--st-bad), #FF6B6B);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .org-subheading {
+      font-size: 14px; font-weight: 500; color: var(--t3);
+      margin-bottom: 32px; line-height: 1.6;
+    }
+
+    /* ── Card ── */
+    .deleted-org-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hard);
+      border-radius: 20px;
+      padding: 36px;
+      box-shadow: var(--shadow-card);
+      position: relative; overflow: hidden;
+    }
+
+    .deleted-org-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent 0%, var(--st-bad) 40%, var(--st-warn) 70%, transparent 100%);
+      opacity: 0.5;
+    }
+
+    .deleted-org-card::after {
+      content: '';
+      position: absolute; top: -60px; right: -60px;
+      width: 160px; height: 160px; border-radius: 50%;
+      background: rgba(244,63,94,0.08);
+      filter: blur(40px);
+      pointer-events: none; opacity: 0.5;
+    }
+
+    /* ── Warning banner ── */
+    .warn-banner {
+      display: flex; align-items: flex-start; gap: 14px;
+      padding: 16px;
+      background: var(--st-warn-bg);
+      border: 1px solid rgba(245,158,11,0.2);
+      border-radius: 12px;
+      margin-bottom: 28px;
+    }
+    .warn-banner-icon {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: rgba(245,158,11,0.15);
+      border: 1px solid rgba(245,158,11,0.2);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .warn-banner-icon svg { width: 16px; height: 16px; color: var(--st-warn); }
+    .warn-banner-text {}
+    .warn-banner-title { font-size: 13px; font-weight: 700; color: var(--t1); margin-bottom: 4px; }
+    .warn-banner-desc  { font-size: 12px; font-weight: 500; color: var(--t3); line-height: 1.6; }
+
+    /* ── Org name pill ── */
+    .org-name-pill {
+      display: flex; align-items: center; gap: 10px;
+      padding: 14px 16px;
+      background: var(--bg-hover);
+      border: 1px solid var(--border-hard);
+      border-radius: 12px;
+      margin-bottom: 28px;
+    }
+    .org-name-pill-icon {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: rgba(244,63,94,0.1);
+      border: 1px solid var(--border-warn);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .org-name-pill-icon svg { width: 15px; height: 15px; color: var(--st-bad); }
+    .org-name-pill-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--t3); }
+    .org-name-pill-value {
+      font-family: var(--font-code);
+      font-size: 13px; font-weight: 600; color: var(--t1);
+    }
+    .deleted-badge {
+      margin-left: auto;
+      font-family: var(--font-code);
+      font-size: 10px; font-weight: 700;
+      padding: 3px 8px; border-radius: 6px;
+      background: var(--st-bad-bg);
+      color: var(--st-bad);
+      border: 1px solid var(--border-warn);
+      text-transform: uppercase; letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+
+    /* ── Divider ── */
+    .form-divider { height: 1px; background: var(--border-soft); margin: 0 0 28px 0; }
+
+    /* ── Confirm checkbox ── */
+    .confirm-row {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 14px 16px;
+      background: var(--st-bad-bg);
+      border: 1px solid var(--border-warn);
+      border-radius: 12px;
+      margin-bottom: 24px;
+      cursor: pointer;
+      transition: background var(--trans-fast);
+      user-select: none;
+    }
+    .confirm-row:hover { background: rgba(244,63,94,0.12); }
+
+    .confirm-checkbox {
+      width: 18px; height: 18px; border-radius: 5px;
+      border: 1.5px solid var(--border-warn);
+      background: var(--bg-hover);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 1px;
+      transition: all var(--trans-fast);
+    }
+    .confirm-checkbox.checked {
+      background: var(--st-bad);
+      border-color: var(--st-bad);
+    }
+    .confirm-checkbox svg { width: 11px; height: 11px; color: #fff; display: none; }
+    .confirm-checkbox.checked svg { display: block; }
+
+    .confirm-text {
+      font-size: 12px; font-weight: 600; color: var(--t2); line-height: 1.6;
+    }
+    .confirm-text strong { color: var(--t1); }
+
+    /* ── CTA Button ── */
+    .btn-purge {
+      width: 100%; height: 52px;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      background: var(--st-bad);
+      color: #fff;
+      font-family: var(--font-ui);
+      font-size: 15px; font-weight: 800;
+      letter-spacing: -0.01em;
+      border-radius: 12px;
+      border: none; cursor: pointer;
+      transition: var(--trans-fast);
+      box-shadow: 0 4px 20px rgba(244,63,94,0.3);
+      position: relative; overflow: hidden;
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .btn-purge.enabled {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .btn-purge::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.12) 50%, transparent 100%);
+      transform: translateX(-100%);
+      transition: transform 600ms ease;
+    }
+    .btn-purge.enabled:hover::before { transform: translateX(100%); }
+    .btn-purge.enabled:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(244,63,94,0.4);
+      filter: brightness(1.06);
+    }
+    .btn-purge.enabled:active { transform: translateY(0); box-shadow: 0 2px 12px rgba(244,63,94,0.3); }
+    .btn-purge svg { width: 18px; height: 18px; }
+
+    .btn-purge.loading { pointer-events: none; filter: brightness(0.85); }
+    .btn-purge.loading .btn-label { opacity: 0; }
+    .btn-purge .spinner {
+      display: none;
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      position: absolute;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .btn-purge.loading .spinner { display: block; }
+    .btn-purge.loading .btn-icon { display: none; }
+
+    .btn-reactivate {
+    width: 100%; height: 52px; margin-top: 12px;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    background: transparent;
+    color: var(--t2);
+    font-family: var(--font-ui);
+    font-size: 15px; font-weight: 700;
+    letter-spacing: -0.01em;
+    border-radius: 12px;
+    border: 1px solid var(--border-hard);
+    cursor: pointer;
+    transition: var(--trans-fast);
+    position: relative; overflow: hidden;
+    }
+    .btn-reactivate:hover {
+    background: var(--bg-hover);
+    color: var(--t1);
+    border-color: var(--st-ok);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(16,185,129,0.15);
+    }
+    .btn-reactivate svg { width: 18px; height: 18px; }
+    .btn-reactivate.loading { pointer-events: none; filter: brightness(0.85); }
+    .btn-reactivate.loading .btn-label { opacity: 0; }
+    .btn-reactivate .spinner { display: none; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.2); border-top-color: var(--t1); border-radius: 50%; animation: spin 0.7s linear infinite; position: absolute; }
+    .btn-reactivate.loading .spinner { display: block; }
+    .btn-reactivate.loading .btn-icon { display: none; }
+
+    /* ── Error message ── */
+    .error-msg {
+      display: flex; align-items: center; gap: 8px;
+      padding: 12px 14px;
+      background: var(--st-bad-bg);
+      border: 1px solid var(--border-warn);
+      border-radius: 10px;
+      font-size: 13px; font-weight: 600; color: var(--st-bad);
+      margin-top: 16px;
+      opacity: 0; height: 0; overflow: hidden; padding: 0;
+      transition: opacity var(--trans-fast), height var(--trans-fast), padding var(--trans-fast);
+    }
+    .error-msg.visible { opacity: 1; height: auto; padding: 12px 14px; }
+    .error-msg svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+    /* ── Success overlay ── */
+    .success-overlay {
+      position: absolute; inset: 0;
+      background: var(--bg-card);
+      border-radius: 20px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+      opacity: 0; pointer-events: none;
+      transition: opacity 400ms ease;
+      z-index: 10;
+    }
+    .success-overlay.show { opacity: 1; pointer-events: all; }
+    .success-check {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: var(--st-ok-bg); border: 1px solid var(--st-ok);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 32px rgba(16,185,129,0.3);
+      animation: successPop 500ms var(--trans-spring) both;
+    }
+    @keyframes successPop {
+      from { transform: scale(0.5); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+    .success-check svg { width: 28px; height: 28px; color: var(--st-ok); }
+    .success-title { font-size: 20px; font-weight: 800; color: var(--t1); letter-spacing: -0.03em; }
+    .success-desc  { font-size: 14px; color: var(--t3); font-weight: 500; text-align: center; }
+
+  </style>
+</head>
+<body>
+
+<!-- Brand -->
+<div class="brand-container">
+  <div class="brand-logo">
+    <i data-lucide="webhook"></i>
+  </div>
+  <div class="brand-text">SimpHook</div>
+</div>
+
+<!-- Controls -->
+<div class="theme-toggle-container">
+  <form action="/auth/logout" method="POST" style="display:inline-block">
+    <button type="submit" class="btn-logout-ctrl">
+      <i data-lucide="log-out"></i>
+      <span>Logout</span>
+    </button>
+  </form>
+  <button class="icon-btn" onclick="goBack()" aria-label="Go Back" title="Go Back">
+    <i data-lucide="arrow-left"></i>
+  </button>
+  <button class="icon-btn" onclick="toggleTheme()" aria-label="Toggle Theme">
+    <i data-lucide="moon" id="themeIc"></i>
+  </button>
+</div>
+
+<!-- Main -->
+<div class="deleted-org-wrapper">
+
+  <div class="heading-layout-wrapper">
+    <div class="org-icon-badge">
+      <i data-lucide="trash-2"></i>
+    </div>
+    <h1 class="org-heading">
+      Previous <span>Organization</span><br>Pending Removal
+    </h1>
+  </div>
+
+  <p class="org-subheading">
+    You deleted an organization that hasn't been fully cleared yet. Permanently remove it to create a new one.
+  </p>
+
+  <div class="deleted-org-card" id="gateCard">
+
+    <!-- Success overlay -->
+    <div class="success-overlay" id="successOverlay">
+      <div class="success-check">
+        <i data-lucide="check"></i>
+      </div>
+      <div class="success-title">Organization Cleared!</div>
+      <div class="success-desc">Redirecting you to create a new one…</div>
+    </div>
+
+    <!-- Warning banner -->
+    <div class="warn-banner">
+      <div class="warn-banner-icon">
+        <i data-lucide="alert-triangle"></i>
+      </div>
+      <div class="warn-banner-text">
+        <div class="warn-banner-title">This action is permanent</div>
+        <div class="warn-banner-desc">
+          All data tied to this organization — members, projects, sources, and destinations — will be
+          permanently deleted. This cannot be undone.
+        </div>
+      </div>
+    </div>
+
+    <!-- Org name pill -->
+    <div class="org-name-pill">
+      <div class="org-name-pill-icon">
+        <i data-lucide="building-2"></i>
+      </div>
+      <div>
+        <div class="org-name-pill-label">Organization</div>
+        <div class="org-name-pill-value">{{ org_name }}</div>
+      </div>
+      <span class="deleted-badge">Deleted</span>
+    </div>
+
+    <div class="form-divider"></div>
+
+    <!-- Confirm checkbox -->
+    <div class="confirm-row" id="confirmRow" onclick="toggleConfirm()">
+      <div class="confirm-checkbox" id="confirmCheck">
+        <i data-lucide="check"></i>
+      </div>
+      <div class="confirm-text">
+        I understand that permanently deleting
+        <strong>{{ org_name }}</strong> will remove all associated data and cannot be reversed.
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <button class="btn-purge" id="purgeBtn" onclick="handlePurge()">
+        <div class="spinner"></div>
+        <i data-lucide="trash-2" class="btn-icon"></i>
+        <span class="btn-label">Permanently Delete &amp; Continue</span>
+    </button>
+
+    <button class="btn-reactivate enabled" id="reactivateBtn" onclick="handleReactivate()">
+        <div class="spinner"></div>
+        <i data-lucide="rotate-ccw" class="btn-icon"></i>
+        <span class="btn-label">Reactivate Organization</span>
+    </button>
+
+    <!-- Error -->
+    <div class="error-msg" id="errorMsg">
+      <i data-lucide="alert-circle"></i>
+      <span id="errorText">Something went wrong. Please try again.</span>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  /* ── Icons ── */
+  document.addEventListener('DOMContentLoaded', () => {
+    if (window.lucide) lucide.createIcons();
+  });
+
+  /* ── Theme ── */
+  function toggleTheme() {
+    const html = document.documentElement;
+    const next = html.dataset.theme === 'dark' ? 'light' : 'dark';
+    html.dataset.theme = next;
+    localStorage.setItem('nexus-theme', next);
+    const ic = document.getElementById('themeIc');
+    if (ic) ic.setAttribute('data-lucide', next === 'dark' ? 'moon' : 'sun');
+    if (window.lucide) lucide.createIcons();
+  }
+
+  (function () {
+    const t = localStorage.getItem('nexus-theme') || 'dark';
+    document.documentElement.dataset.theme = t;
+    const ic = document.getElementById('themeIc');
+    if (ic) ic.setAttribute('data-lucide', t === 'dark' ? 'moon' : 'sun');
+  })();
+
+  /* ── Confirm checkbox ── */
+  let confirmed = false;
+
+  function toggleConfirm() {
+    confirmed = !confirmed;
+    const check = document.getElementById('confirmCheck');
+    const btn   = document.getElementById('purgeBtn');
+
+    check.classList.toggle('checked', confirmed);
+    btn.classList.toggle('enabled', confirmed);
+
+    if (window.lucide) lucide.createIcons();
+  }
+
+  /* ── Error helpers ── */
+  function showError(msg) {
+    const el = document.getElementById('errorMsg');
+    document.getElementById('errorText').textContent = msg;
+    el.classList.add('visible');
+    if (window.lucide) lucide.createIcons();
+  }
+
+  function hideError() {
+    document.getElementById('errorMsg').classList.remove('visible');
+  }
+
+  /* ── Purge handler ── */
+  async function handlePurge() {
+    if (!confirmed) return;
+    hideError();
+
+    const btn = document.getElementById('purgeBtn');
+    btn.classList.add('loading');
+
+    try {
+      const res = await fetch('/api/organization/purge-deleted', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.detail || 'Failed to delete organization.');
+      }
+
+      const overlay = document.getElementById('successOverlay');
+      overlay.classList.add('show');
+      if (window.lucide) lucide.createIcons();
+
+      setTimeout(() => {
+        window.location.href = '/api/organization/create';
+      }, 2000);
+
+    } catch (err) {
+      showError(err.message);
+      btn.classList.remove('loading');
+    }
+  }
+    async function handleReactivate() {
+    hideError();
+    const btn = document.getElementById('reactivateBtn');
+    btn.classList.add('loading');
+
+    try {
+        const res = await fetch('/api/organization/reactivate', { method: 'POST' });
+        if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.detail || 'Failed to reactivate organization.');
+        }
+
+        const overlay = document.getElementById('successOverlay');
+        overlay.querySelector('.success-title').textContent = 'Organization Reactivated!';
+        overlay.querySelector('.success-desc').textContent = 'Redirecting you to your dashboard…';
+        overlay.classList.add('show');
+        if (window.lucide) lucide.createIcons();
+
+        setTimeout(() => { window.location.href = '/dashboard/created'; }, 2000);
+
+    } catch (err) {
+        showError(err.message);
+        btn.classList.remove('loading');
+    }
+    }
+
+    function goBack() {
+      if (document.referrer) {
+        window.history.back();
+      } else {
+        window.location.href = '/';
+      }
+    }
+</script>
+
+</body>
+</html>
