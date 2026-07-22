@@ -57,6 +57,3 @@
 
 ## Project Members
 - **Meet Patel**
-- **Jainam Shah**
-- **Shwetarani Patel**
-- **Bhavin Mokariya**
